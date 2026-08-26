@@ -20,6 +20,7 @@ import ProtectedRoute from "../shared/components/guards/ProtectedRoute";
 import MainLayout from "../shared/components/Layout/MainLayout";
 import AuthModalContainer from "../shared/components/UI/AuthModalContainer";
 import FloatingCartWidget from "../shared/components/UI/FloatingCartWidget";
+import ScrollToTop from "../shared/components/UI/ScrollToTop";
 
 /**
  * AppRouter Component (Root Navigation Orchestrator).
@@ -39,6 +40,9 @@ import FloatingCartWidget from "../shared/components/UI/FloatingCartWidget";
 const AppRouter = () => {
   return (
     <BrowserRouter>
+      {/* Global layout view reset trigger on location mutation */}
+      <ScrollToTop />
+
       {/* Centralized UI portal container for unauthenticated guest interception alerts */}
       <AuthModalContainer />
 
