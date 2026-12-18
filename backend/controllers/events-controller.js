@@ -1,8 +1,9 @@
 /**
  * @file events-controller.js
- * @description Controller logic for event-related operations. 
- * Manages database interactions using Mongoose for retrieving, 
+ * @description Controller logic for event-related operations.
+ * Manages database interactions using Mongoose for retrieving,
  * filtering, and displaying event data.
+ * Path parameters are validated upstream by the route-level validation chain.
  * @module controllers/events
  * @author Nico Paez
  */
@@ -33,7 +34,7 @@ import Event from '../models/event.js';
  * @param {import('express').Response} res - Express response object.
  * @param {import('express').NextFunction} next - Express next function.
  */
- const getAllEvents = async (req, res, next) => {
+const getAllEvents = async (req, res, next) => {
   let events;
   try {
     events = await Event.find({});
@@ -42,10 +43,10 @@ import Event from '../models/event.js';
       new HttpError('Fetching events failed, please try again later.', 500)
     );
   }
-  
+
   // Transform Mongoose documents to plain objects and include virtual 'id' getter
-  res.json({ 
-    events: events.map(e => e.toObject({ getters: true })) 
+  res.json({
+    events: events.map(e => e.toObject({ getters: true }))
   });
 };
 
@@ -56,14 +57,18 @@ import Event from '../models/event.js';
  * @param {import('express').Response} res - Express response object.
  * @param {import('express').NextFunction} next - Express next function.
  */
- const getEventById = async (req, res, next) => {
-  const eventId = req.params.eid; 
+const getEventById = async (req, res, next) => {
+  const eventId = req.params.eid;
   let event;
 
   try {
     event = await Event.findById(eventId);
   } catch (err) {
-    // Database connection or query syntax error
+    // Safety net: a malformed id must not surface as a misleading 500
+    if (err.name === 'CastError') {
+      return next(new HttpError('Invalid identifier.', 422));
+    }
+    // Database connection or query error
     return next(
       new HttpError('Something went wrong, could not retrieve event data.', 500)
     );
@@ -85,13 +90,17 @@ import Event from '../models/event.js';
  * @param {import('express').Response} res - Express response object.
  * @param {import('express').NextFunction} next - Express next function.
  */
- const getEventByUserId = async (req, res, next) => {
+const getEventByUserId = async (req, res, next) => {
   const userId = req.params.uid;
   let userEvents;
 
   try {
     userEvents = await Event.find({ creator: userId });
   } catch (err) {
+    // Safety net: a malformed id must not surface as a misleading 500
+    if (err.name === 'CastError') {
+      return next(new HttpError('Invalid identifier.', 422));
+    }
     return next(
       new HttpError('Fetching user events failed, please try again later.', 500)
     );
@@ -103,8 +112,8 @@ import Event from '../models/event.js';
     );
   }
 
-  res.json({ 
-    events: userEvents.map(event => event.toObject({ getters: true })) 
+  res.json({
+    events: userEvents.map(event => event.toObject({ getters: true }))
   });
 };
 

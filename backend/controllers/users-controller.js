@@ -1,12 +1,13 @@
 /**
- * @file userController.js
+ * @file users-controller.js
  * @description Business logic for user management, authentication, and saved events.
  * Implements JWT-based security and password hashing.
+ * Input shape is validated upstream by the route-level validation chain
+ * (see middleware/validate-request.js).
  * @module controllers/userController
  * @author Nico Paez
  */
 import { getJwtSecret } from '../config/env.js';
-import { validationResult } from 'express-validator';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import HttpError from '../models/http-error.js';
@@ -14,19 +15,14 @@ import User from '../models/user.js';
 
 /**
  * Registers a new user in the database.
- * 
+ *
  * @async
  * @function register
- * @param {Object} req - Express request object.
- * @param {Object} res - Express response object.
- * @param {Function} next - Express next middleware function.
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @param {import('express').NextFunction} next - Express next middleware function.
  */
 const register = async (req, res, next) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return next(new HttpError('Invalid inputs passed, please check your data.', 422));
-  }
-
   const { name, email, password } = req.body;
 
   try {
@@ -66,12 +62,12 @@ const register = async (req, res, next) => {
 
 /**
  * Authenticates a user and generates a session token.
- * 
+ *
  * @async
  * @function login
- * @param {Object} req - Express request object.
- * @param {Object} res - Express response object.
- * @param {Function} next - Express next middleware function.
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @param {import('express').NextFunction} next - Express next middleware function.
  */
 const login = async (req, res, next) => {
   const { email, password } = req.body;
@@ -117,16 +113,15 @@ const login = async (req, res, next) => {
   });
 };
 
-
 /**
  * Fetches the list of saved event IDs for a specific user.
  * Includes a security check to ensure the requester owns the data.
- * 
+ *
  * @async
  * @function getSavedEvents
- * @param {Object} req - Express request object.
- * @param {Object} res - Express response object.
- * @param {Function} next - Express next middleware function.
+ * @param {import('express').Request} req - Express request object containing the 'uid' param.
+ * @param {import('express').Response} res - Express response object.
+ * @param {import('express').NextFunction} next - Express next middleware function.
  */
 const getSavedEvents = async (req, res, next) => {
   const userId = req.params.uid;
@@ -142,6 +137,10 @@ const getSavedEvents = async (req, res, next) => {
     const savedIds = user.savedEvents.map(id => id.toString());
     res.json({ savedEvents: savedIds });
   } catch (err) {
+    // Safety net: a malformed id must not surface as a misleading 500
+    if (err.name === 'CastError') {
+      return next(new HttpError('Invalid identifier.', 422));
+    }
     return next(new HttpError('Fetching saved events failed.', 500));
   }
 };
@@ -150,12 +149,12 @@ const getSavedEvents = async (req, res, next) => {
  * Toggles an event ID within the user's savedEvents collection.
  * Uses atomic Mongoose operations (addToSet/pull) for consistency.
  * Includes a security check to ensure the requester is the account owner.
- * 
+ *
  * @async
  * @function updateSavedEvents
- * @param {Object} req - Express request object.
- * @param {Object} res - Express response object.
- * @param {Function} next - Express next middleware function.
+ * @param {import('express').Request} req - Express request object containing the 'uid' param and 'eventId' body field.
+ * @param {import('express').Response} res - Express response object.
+ * @param {import('express').NextFunction} next - Express next middleware function.
  */
 const updateSavedEvents = async (req, res, next) => {
   const userId = req.params.uid;
@@ -169,18 +168,22 @@ const updateSavedEvents = async (req, res, next) => {
     const user = await User.findById(userId);
     if (!user) return next(new HttpError('User not found', 404));
 
-    const eventIdStr = eventId.toString();
-    const isSaved = user.savedEvents.some(id => id.toString() === eventIdStr);
+    // eventId is guaranteed to be a valid ObjectId string by the route validation
+    const isSaved = user.savedEvents.some(id => id.toString() === eventId);
 
     if (isSaved) {
-      user.savedEvents.pull(eventIdStr);
+      user.savedEvents.pull(eventId);
     } else {
-      user.savedEvents.addToSet(eventIdStr);
+      user.savedEvents.addToSet(eventId);
     }
 
     await user.save();
     res.json({ savedEvents: user.savedEvents });
   } catch (err) {
+    // Safety net: a malformed id must not surface as a misleading 500
+    if (err.name === 'CastError') {
+      return next(new HttpError('Invalid identifier.', 422));
+    }
     console.error('[UserController Error]:', err);
     return next(new HttpError('Updating saved events failed.', 500));
   }
