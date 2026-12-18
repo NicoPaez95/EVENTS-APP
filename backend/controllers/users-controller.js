@@ -5,7 +5,7 @@
  * @module controllers/userController
  * @author Nico Paez
  */
-
+import { getJwtSecret } from '../config/env.js';
 import { validationResult } from 'express-validator';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -49,7 +49,7 @@ const register = async (req, res, next) => {
 
     const token = jwt.sign(
       { userId: createdUser.id, email: createdUser.email },
-      process.env.JWT_KEY || 'supersecret_dont_share',
+      getJwtSecret(),
       { expiresIn: '1h' }
     );
 
@@ -102,7 +102,7 @@ const login = async (req, res, next) => {
   try {
     token = jwt.sign(
       { userId: existingUser.id, email: existingUser.email },
-      process.env.JWT_KEY || 'supersecret_dont_share',
+      getJwtSecret(),
       { expiresIn: '1h' }
     );
   } catch (err) {

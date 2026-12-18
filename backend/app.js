@@ -6,18 +6,22 @@
  * @author Nico Paez
  * @version 1.0.0
  */
-
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import HttpError from './models/http-error.js';
 import eventsRoutes from './routes/events-routes.js';
 import userRoutes from './routes/users-routes.js';
 import weatherRoutes from './routes/weather-routes.js';
 import { connectDB } from './config/db.js';
+import { getJwtSecret } from './config/env.js';
 
-// Initialize environment variables configuration
-dotenv.config();
+/**
+ * Fail-fast security check.
+ * Aborts the process at startup if JWT_KEY is missing or too weak,
+ * preventing the API from signing tokens with an insecure secret.
+ */
+getJwtSecret();
 
 // Establish asynchronous connection to the database
 connectDB();
