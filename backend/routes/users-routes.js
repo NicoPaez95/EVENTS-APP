@@ -35,10 +35,4 @@ router.use(checkAuth);
 router.get('/:uid/saved', usersController.getSavedEvents);
 router.patch('/:uid/saved', usersController.updateSavedEvents);
 
-/**
- * Protected Administrative Routes
- * Access restricted to authenticated users for system-wide data retrieval.
- */
-router.get('/', usersController.getUsers);
-
 export default router;

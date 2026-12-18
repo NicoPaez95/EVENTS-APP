@@ -117,24 +117,6 @@ const login = async (req, res, next) => {
   });
 };
 
-/**
- * Retrieves all registered users excluding passwords.
- * 
- * @async
- * @function getUsers
- * @param {Object} req - Express request object.
- * @param {Object} res - Express response object.
- * @param {Function} next - Express next middleware function.
- */
-const getUsers = async (req, res, next) => {
-  let users;
-  try {
-    users = await User.find({}, '-password');
-  } catch (err) {
-    return next(new HttpError('Fetching users failed, please try again later.', 500));
-  }
-  res.json({ users: users.map(user => user.toObject({ getters: true })) });
-};
 
 /**
  * Fetches the list of saved event IDs for a specific user.
@@ -204,4 +186,4 @@ const updateSavedEvents = async (req, res, next) => {
   }
 };
 
-export { register, login, getUsers, getSavedEvents, updateSavedEvents };
+export { register, login, getSavedEvents, updateSavedEvents };
