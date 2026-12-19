@@ -6,8 +6,6 @@
  * @author Nico Paez
  */
 
-import React from "react";
-import PropTypes from "prop-types";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Home from "../pages/events/HomePage";
 import EventDetailPage from "../pages/events/EventDetailPage";
@@ -26,6 +24,7 @@ import ScrollToTop from "../shared/components/UI/ScrollToTop";
  * AppRouter Component (Root Navigation Orchestrator).
  *
  * Maps active path entities to declarative visual components while anchoring layout hierarchies.
+ * Takes no props, so it declares no PropTypes.
  *
  * Architectural Strategy:
  * - Nested Routing: Wraps standard paths within `MainLayout` to provide a unified shell structure.
@@ -35,7 +34,7 @@ import ScrollToTop from "../shared/components/UI/ScrollToTop";
  *
  * @component
  * @category Router
- * @returns {React.JSX.Element} The configuration tree wrapper initialized with browser connection contexts.
+ * @returns {JSX.Element} The configuration tree wrapper initialized with browser connection contexts.
  */
 const AppRouter = () => {
   return (
@@ -95,7 +94,5 @@ const AppRouter = () => {
     </BrowserRouter>
   );
 };
-
-AppRouter.propTypes = {};
 
 export default AppRouter;
