@@ -2,7 +2,7 @@
  * @file events-controller.js
  * @description Controller logic for event-related operations.
  * Manages database interactions using Mongoose for retrieving,
- * filtering, and displaying event data.
+ * filtering, paginating, and displaying event data.
  * Path parameters are validated upstream by the route-level validation chain.
  * @module controllers/events
  * @author Nico Paez
@@ -10,6 +10,28 @@
 
 import HttpError from '../models/http-error.js';
 import Event from '../models/event.js';
+
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
+
+/**
+ * Normalizes pagination query parameters safely.
+ *
+ * @function parsePagination
+ * @param {import('express').Request['query']} query - Express request query object.
+ * @returns {{ page: number, limit: number, skip: number }} Normalized pagination values.
+ */
+const parsePagination = (query) => {
+  const rawPage = Number.parseInt(String(query?.page ?? '1'), 10);
+  const rawLimit = Number.parseInt(String(query?.limit ?? String(DEFAULT_LIMIT)), 10);
+
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+  const limit =
+    Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, MAX_LIMIT) : DEFAULT_LIMIT;
+  const skip = (page - 1) * limit;
+
+  return { page, limit, skip };
+};
 
 /**
  * @typedef {Object} Location
@@ -28,25 +50,46 @@ import Event from '../models/event.js';
  */
 
 /**
- * Retrieves all events stored in the database.
+ * Retrieves paginated events stored in the database.
  * @async
  * @param {import('express').Request} req - Express request object.
  * @param {import('express').Response} res - Express response object.
  * @param {import('express').NextFunction} next - Express next function.
  */
 const getAllEvents = async (req, res, next) => {
+  const { page, limit, skip } = parsePagination(req.query);
+
   let events;
+  let total;
   try {
-    events = await Event.find({});
+    [events, total] = await Promise.all([
+      Event.find({})
+        .sort({ date: 1 })
+        .skip(skip)
+        .limit(limit)
+        .lean({ getters: true }),
+      Event.countDocuments({})
+    ]);
   } catch (err) {
     return next(
       new HttpError('Fetching events failed, please try again later.', 500)
     );
   }
 
-  // Transform Mongoose documents to plain objects and include virtual 'id' getter
+  // Normalize _id to id while keeping backward-compatible 'events' payload shape
+  const normalizedEvents = events.map((e) => ({
+    ...e,
+    id: e.id ?? e._id?.toString()
+  }));
+
   res.json({
-    events: events.map(e => e.toObject({ getters: true }))
+    events: normalizedEvents,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit))
+    }
   });
 };
 
@@ -84,7 +127,7 @@ const getEventById = async (req, res, next) => {
 };
 
 /**
- * Retrieves all events created by a specific user.
+ * Retrieves paginated events created by a specific user.
  * @async
  * @param {import('express').Request} req - Express request object containing 'uid' param.
  * @param {import('express').Response} res - Express response object.
@@ -92,10 +135,19 @@ const getEventById = async (req, res, next) => {
  */
 const getEventByUserId = async (req, res, next) => {
   const userId = req.params.uid;
-  let userEvents;
+  const { page, limit, skip } = parsePagination(req.query);
 
+  let userEvents;
+  let total;
   try {
-    userEvents = await Event.find({ creator: userId });
+    [userEvents, total] = await Promise.all([
+      Event.find({ creator: userId })
+        .sort({ date: 1 })
+        .skip(skip)
+        .limit(limit)
+        .lean({ getters: true }),
+      Event.countDocuments({ creator: userId })
+    ]);
   } catch (err) {
     // Safety net: a malformed id must not surface as a misleading 500
     if (err.name === 'CastError') {
@@ -112,9 +164,20 @@ const getEventByUserId = async (req, res, next) => {
     );
   }
 
+  const normalizedEvents = userEvents.map((event) => ({
+    ...event,
+    id: event.id ?? event._id?.toString()
+  }));
+
   res.json({
-    events: userEvents.map(event => event.toObject({ getters: true }))
+    events: normalizedEvents,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit))
+    }
   });
 };
 
-export { getAllEvents, getEventById, getEventByUserId };
+export { getAllEvents, getEventById, getEventByUserId }; a
