@@ -23,7 +23,8 @@ import User from '../models/user.js';
  * @param {import('express').NextFunction} next - Express next middleware function.
  */
 const register = async (req, res, next) => {
-  const { name, email, password } = req.body;
+  const { name, password } = req.body;
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
 
   try {
     const existingUser = await User.findOne({ email });
@@ -34,7 +35,7 @@ const register = async (req, res, next) => {
     const hashedPassword = await bcrypt.hash(password, 12);
 
     const createdUser = new User({
-      name,
+      name: typeof name === 'string' ? name.trim() : name,
       email,
       password: hashedPassword,
       image: 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png',
@@ -70,17 +71,19 @@ const register = async (req, res, next) => {
  * @param {import('express').NextFunction} next - Express next middleware function.
  */
 const login = async (req, res, next) => {
-  const { email, password } = req.body;
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const { password } = req.body;
 
   let existingUser;
   try {
-    existingUser = await User.findOne({ email });
+    // Password is excluded by default (select: false in models/user.js)
+    existingUser = await User.findOne({ email }).select('+password');
   } catch (err) {
     return next(new HttpError('Logging in failed, please try again later.', 500));
   }
 
   if (!existingUser) {
-    return next(new HttpError('Invalid credentials, could not log you in.', 403));
+    return next(new HttpError('Invalid credentials, could not log you in.', 401));
   }
 
   let isValidPassword = false;
@@ -91,7 +94,7 @@ const login = async (req, res, next) => {
   }
 
   if (!isValidPassword) {
-    return next(new HttpError('Invalid credentials, could not log you in.', 403));
+    return next(new HttpError('Invalid credentials, could not log you in.', 401));
   }
 
   let token;
@@ -134,7 +137,7 @@ const getSavedEvents = async (req, res, next) => {
     const user = await User.findById(userId);
     if (!user) return next(new HttpError('User not found', 404));
 
-    const savedIds = user.savedEvents.map(id => id.toString());
+    const savedIds = user.savedEvents.map((id) => id.toString());
     res.json({ savedEvents: savedIds });
   } catch (err) {
     // Safety net: a malformed id must not surface as a misleading 500
@@ -169,7 +172,7 @@ const updateSavedEvents = async (req, res, next) => {
     if (!user) return next(new HttpError('User not found', 404));
 
     // eventId is guaranteed to be a valid ObjectId string by the route validation
-    const isSaved = user.savedEvents.some(id => id.toString() === eventId);
+    const isSaved = user.savedEvents.some((id) => id.toString() === eventId);
 
     if (isSaved) {
       user.savedEvents.pull(eventId);
@@ -178,7 +181,8 @@ const updateSavedEvents = async (req, res, next) => {
     }
 
     await user.save();
-    res.json({ savedEvents: user.savedEvents });
+    const savedIds = user.savedEvents.map((id) => id.toString());
+    res.json({ savedEvents: savedIds });
   } catch (err) {
     // Safety net: a malformed id must not surface as a misleading 500
     if (err.name === 'CastError') {
