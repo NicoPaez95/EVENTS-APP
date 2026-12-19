@@ -180,4 +180,4 @@ const getEventByUserId = async (req, res, next) => {
   });
 };
 
-export { getAllEvents, getEventById, getEventByUserId }; a
+export { getAllEvents, getEventById, getEventByUserId };
