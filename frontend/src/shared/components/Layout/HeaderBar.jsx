@@ -7,7 +7,6 @@
  * @author Nico Paez
  */
 
-import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import UserAuthFeature from "../../../user/features/UserAuthFeature";
@@ -29,10 +28,12 @@ import EventDiscoveryFeature from "../../../events/features/EventDiscoveryFeatur
  * - Multi-Row Responsive Flow: Adopts a mobile-first stacked strategy that isolates identity
  *   controls into a top row while dropping discovery features to an independent full-width
  *   bottom row, maximizing touch targets and avoiding viewport squishing.
+ * - Accessibility: Decorative flag SVGs are hidden from assistive technology and the
+ *   language toggle exposes an explicit accessible name.
  *
  * @component
  * @category Components/Layout
- * @returns {React.JSX.Element} The adaptive navigation header bar markup tree structure.
+ * @returns {JSX.Element} The adaptive navigation header bar markup tree structure.
  */
 const HeaderBar = () => {
   const { pathname } = useLocation();
@@ -60,17 +61,24 @@ const HeaderBar = () => {
         {/* Action Panel Slot: Orchestrates localized triggers and session micro-states */}
         <div className="flex items-center gap-3 text-sm flex-shrink-0">
           <button
+            type="button"
             onClick={toggleLanguage}
+            aria-label={
+              currentLang === "en" ? "Cambiar a español" : "Switch to English"
+            }
             className="text-xs sm:text-sm font-bold px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border border-slate-200 bg-surface 
                        text-secondary hover:border-primary hover:text-primary transition-all duration-200 
                        active:scale-95 flex items-center gap-2 shadow-sm shrink-0"
           >
             {currentLang === "en" ? (
               <>
+                {/* Spain flag: shown as the target language when the app is in English */}
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 750 500"
                   className="w-4 h-4 sm:w-5 sm:h-5 rounded-full object-cover shrink-0"
+                  aria-hidden="true"
+                  focusable="false"
                 >
                   <path fill="#c60b1e" d="M0 0h750v500H0z" />
                   <path fill="#f1bf00" d="M0 125h750v250H0z" />
@@ -83,18 +91,32 @@ const HeaderBar = () => {
               </>
             ) : (
               <>
+                {/* USA flag: shown as the target language when the app is in Spanish.
+                    Stars are simplified to a dot pattern since they are illegible at 16-20px. */}
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 741 390"
                   className="w-4 h-4 sm:w-5 sm:h-5 rounded-full object-cover shrink-0"
+                  aria-hidden="true"
+                  focusable="false"
                 >
+                  <defs>
+                    <pattern
+                      id="us-stars"
+                      width="49.4"
+                      height="42"
+                      patternUnits="userSpaceOnUse"
+                    >
+                      <circle cx="24.7" cy="21" r="7" fill="#f0f8ff" />
+                    </pattern>
+                  </defs>
                   <path fill="#b22234" d="M0 0h741v390H0z" />
                   <path
                     fill="#f0f8ff"
                     d="M0 30h741v30H0m0 60h741v30H0m0 60h741v30H0m0 60h741v30H0m0 60h741v30H0m0 60h741v30H0"
                   />
                   <path fill="#3c3b6e" d="M0 0h296.4v210H0z" />
-                  {/* ... resto del SVG de USA */}
+                  <path fill="url(#us-stars)" d="M0 0h296.4v210H0z" />
                 </svg>
                 <span className="tracking-wide hidden xs:inline">en</span>
               </>
