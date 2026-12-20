@@ -40,6 +40,7 @@ const FloatingCartWidget = () => {
 
   return (
     <button
+      type="button"
       onClick={() => navigate("/cart")}
       className="fixed bottom-6 right-6 lg:bottom-8 lg:right-8 z-50 bg-primary hover:bg-primary-hover flex items-center gap-4 lg:gap-5 px-6 py-5 lg:px-8 lg:py-6 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 group animate-in fade-in slide-in-from-bottom-4"
       aria-label={`${t("floatingCart.ariaLabel")} (${totalItems})`}

@@ -30,7 +30,7 @@ import { useCurrencyFormatter } from "shared/hooks/useCurrencyFormatter";
  * and final fiscal accumulation summaries. Completely decouples visual template rendering
  * from container logic via structural pass-through action pipelines.
  * Prices are formatted with the shared currency hook so currency and locale
- * follow the active app language.
+ * follow the active app language. Icon-only buttons expose explicit accessible names.
  *
  * @component
  * @category Components/Cart
@@ -102,16 +102,23 @@ const CartList = ({
             <div className="flex items-center justify-between w-full sm:w-auto sm:gap-6 border-t sm:border-t-0 pt-3 sm:pt-0">
               <div className="flex items-center border border-slate-200 rounded-xl bg-slate-50 p-1">
                 <button
+                  type="button"
                   onClick={() => onUpdateQuantity(event.id, quantity - 1)}
+                  aria-label={`Decrease quantity of ${event.title}`}
                   className="w-8 h-8 flex items-center justify-center font-bold text-slate-600 hover:bg-white rounded-lg transition-colors"
                 >
                   -
                 </button>
-                <span className="w-10 text-center font-bold text-sm text-slate-800">
+                <span
+                  className="w-10 text-center font-bold text-sm text-slate-800"
+                  aria-live="polite"
+                >
                   {quantity}
                 </span>
                 <button
+                  type="button"
                   onClick={() => onUpdateQuantity(event.id, quantity + 1)}
+                  aria-label={`Increase quantity of ${event.title}`}
                   className="w-8 h-8 flex items-center justify-center font-bold text-slate-600 hover:bg-white rounded-lg transition-colors"
                 >
                   +
@@ -123,9 +130,10 @@ const CartList = ({
                   {formatPrice(event.price * quantity)}
                 </span>
                 <button
+                  type="button"
                   onClick={() => onRemoveItem(event.id)}
                   className="text-slate-300 hover:text-red-500 p-2 text-sm transition-colors"
-                  aria-label="Remove item"
+                  aria-label={`Remove ${event.title}`}
                 >
                   ✕
                 </button>

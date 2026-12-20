@@ -60,6 +60,7 @@ import { resolveEventImage } from "../utils/eventFallbackMapper";
  * Consumes pre-localized properties to ensure separation of concerns between layout rendering and runtime i18n context state.
  * Refactored action layout using vertical stacking to ensure structural integrity across desktop and laptop viewports.
  * The price is formatted with the shared currency hook so it follows the active app language.
+ * The image is wrapped in a native button so it is keyboard-focusable and operable with Enter/Space.
  *
  * @component
  * @category Components/Events
@@ -116,12 +117,14 @@ const EventCard = ({
       />
 
       {/* 
+        Native button: focusable with Tab and operable with Enter/Space.
+        The image alt text provides its accessible name.
         Enforces a uniform layout profile across both standard and compact views.
-        Prevents horizontal stretching by letting the height scale reactively.
       */}
-      <div
+      <button
+        type="button"
         onClick={() => onDetailNavigate && onDetailNavigate(id)}
-        className="relative w-full aspect-video bg-surface-subcard overflow-hidden cursor-pointer"
+        className="relative block w-full aspect-video bg-surface-subcard overflow-hidden cursor-pointer p-0 border-0 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
       >
         <img
           src={resolvedImage}
@@ -129,7 +132,7 @@ const EventCard = ({
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
           loading="lazy"
         />
-      </div>
+      </button>
 
       {/* Structured content container using conditional padding to support scaled down layouts */}
       <div
@@ -204,6 +207,8 @@ const EventCard = ({
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
+                  focusable="false"
                 >
                   <path
                     strokeLinecap="round"
@@ -215,7 +220,9 @@ const EventCard = ({
               </>
             ) : (
               <>
-                <span className="text-xs">🛒</span>
+                <span className="text-xs" aria-hidden="true">
+                  🛒
+                </span>
                 <span>{i18n?.addtocart}</span>
               </>
             )}
