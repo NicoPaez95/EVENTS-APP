@@ -9,7 +9,7 @@
 import React from "react";
 import PropTypes from "prop-types";
 import PrimaryButton from "shared/components/UI/PrimaryButton";
-import { formatCurrency } from "../../../shared/utils/paymentFormatter";
+import { useCurrencyFormatter } from "shared/hooks/useCurrencyFormatter";
 
 /**
  * QuantityStep Component (Presentational).
@@ -17,6 +17,7 @@ import { formatCurrency } from "../../../shared/utils/paymentFormatter";
  * Allows users to select ticket quantities. Integrates PrimaryButton for
  * flow progression to maintain visual consistency in the checkout funnel.
  * Fixes stale arithmetic bugs by correctly providing absolute values instead of relative deltas.
+ * Prices follow the active app language through the shared currency hook.
  *
  * @component
  * @category Components/Events/Checkout
@@ -32,7 +33,7 @@ import { formatCurrency } from "../../../shared/utils/paymentFormatter";
  * @param {Object} props.i18n - Explicit translation dictionary slice for visual UI labels.
  * @param {string} props.i18n.load - Feedback string rendered during empty state asset verification fallback.
  * @param {string} props.i18n.admission - General ticket tier display label text.
- * @param {string} props.i18n.formatCurrency - Contextual currency localization suffix identifier.
+ * @param {string} props.i18n.formatCurrency - Per-ticket suffix text shown after the unit price (e.g. "per ticket").
  * @param {string} [props.i18n.totalCalculation] - Descriptive calculation helper node placement context.
  * @param {string} props.i18n.total - Accumulated payment label design cue.
  * @param {string} props.i18n.confirm - Form completion action text rendered within the submission action trigger.
@@ -46,6 +47,9 @@ const QuantityStep = ({
   onNext,
   i18n,
 }) => {
+  // Hooks must run before any early return.
+  const formatPrice = useCurrencyFormatter();
+
   if (!event) {
     return (
       <div className="text-center p-10 text-secondary-muted animate-pulse">
@@ -68,8 +72,7 @@ const QuantityStep = ({
           <div>
             <p className="font-bold text-primary">{i18n.admission}</p>
             <p className="text-sm text-accent font-medium">
-              {formatCurrency(event?.price || 0)}
-              {i18n.formatCurrency}
+              {formatPrice(event?.price || 0)} {i18n.formatCurrency}
             </p>
           </div>
 
@@ -104,7 +107,7 @@ const QuantityStep = ({
         <div className="border-t border-secondary-border pt-4 flex justify-between items-center">
           <span className="text-secondary font-medium">{i18n.total}</span>
           <span className="text-2xl font-black text-primary">
-            {formatCurrency(totalAmount)}
+            {formatPrice(totalAmount)}
           </span>
         </div>
       </div>

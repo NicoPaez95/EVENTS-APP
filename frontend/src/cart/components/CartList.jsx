@@ -8,6 +8,7 @@
 import React from "react";
 import PropTypes from "prop-types";
 import PrimaryButton from "shared/components/UI/PrimaryButton";
+import { useCurrencyFormatter } from "shared/hooks/useCurrencyFormatter";
 
 /**
  * @typedef {Object} CartListI18n
@@ -28,6 +29,8 @@ import PrimaryButton from "shared/components/UI/PrimaryButton";
  * Provides a stateless dual-pane UI system split between dynamic item row mapping streams
  * and final fiscal accumulation summaries. Completely decouples visual template rendering
  * from container logic via structural pass-through action pipelines.
+ * Prices are formatted with the shared currency hook so currency and locale
+ * follow the active app language.
  *
  * @component
  * @category Components/Cart
@@ -37,7 +40,7 @@ import PrimaryButton from "shared/components/UI/PrimaryButton";
  * @param {Function} props.onUpdateQuantity - Direct index modifier hook deployed to step volume targets up or down.
  * @param {Function} props.onRemoveItem - Purge hook deployed to splice out specific item models via structural ids.
  * @param {Function} props.onCheckout - Parent modal synchronization signal launched upon user checkout intentions.
- * @param {Function} props.onExplore - Fallback fallback router invocation triggered when empty states occur.
+ * @param {Function} props.onExplore - Fallback router invocation triggered when empty states occur.
  * @param {CartListI18n} props.i18n - Strict localization mapping contract provisioning interface elements.
  * @returns {React.JSX.Element} The rendered presentation structure matching cart data states.
  */
@@ -50,6 +53,9 @@ const CartList = ({
   onExplore,
   i18n,
 }) => {
+  // Hooks must run before any early return.
+  const formatPrice = useCurrencyFormatter();
+
   if (items.length === 0) {
     return (
       <div className="text-center py-20 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200">
@@ -87,8 +93,7 @@ const CartList = ({
                   {event.venue?.name} • {event.venue?.city}
                 </p>
                 <p className="text-xs font-bold text-blue-600 mt-1">
-                  ${event.price}
-                  {i18n.eventPrice}
+                  {formatPrice(event.price)} {i18n.eventPrice}
                 </p>
               </div>
             </div>
@@ -115,7 +120,7 @@ const CartList = ({
 
               <div className="flex items-center gap-4">
                 <span className="font-bold text-slate-900 text-sm min-w-[70px] text-right">
-                  ${(event.price * quantity).toLocaleString()}
+                  {formatPrice(event.price * quantity)}
                 </span>
                 <button
                   onClick={() => onRemoveItem(event.id)}
@@ -139,7 +144,7 @@ const CartList = ({
         <div className="space-y-3 text-sm font-medium border-b border-slate-200 pb-4">
           <div className="flex justify-between text-slate-500">
             <span>{i18n.subTotal} </span>
-            <span>${totalAmount.toLocaleString()}</span>
+            <span>{formatPrice(totalAmount)}</span>
           </div>
           <div className="flex justify-between text-slate-500">
             <span>{i18n.serviceCharge}</span>
@@ -152,7 +157,7 @@ const CartList = ({
         <div className="flex justify-between items-baseline">
           <span className="font-bold text-slate-900">{i18n.Total}</span>
           <span className="text-2xl font-black text-slate-900">
-            ${totalAmount.toLocaleString()}
+            {formatPrice(totalAmount)}
           </span>
         </div>
 

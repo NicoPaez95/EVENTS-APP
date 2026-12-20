@@ -11,8 +11,8 @@ import React from "react";
 import PropTypes from "prop-types";
 import PrimaryButton from "shared/components/UI/PrimaryButton";
 import PrimaryInput from "shared/components/UI/PrimaryInput";
+import { useCurrencyFormatter } from "shared/hooks/useCurrencyFormatter";
 import {
-  formatCurrency,
   formatCardNumber,
   formatExpiryDate,
   formatCVC,
@@ -23,6 +23,7 @@ import {
  *
  * Renders a high-fidelity checkout form segment including a CSS-driven 3D card layout.
  * Listens to active element focus shifts to flip the card mesh toward its security perspective code view.
+ * The total on the pay button follows the active app language through the shared currency hook.
  *
  * @component
  * @category Components/Events/Checkout
@@ -62,6 +63,8 @@ const PaymentStep = ({
   setIsFlipped,
   i18n,
 }) => {
+  const formatPrice = useCurrencyFormatter();
+
   return (
     <div className="animate-in fade-in slide-in-from-right-4 duration-500">
       {/* 1. VISUAL CARD ANIMATION (3D FLIP) */}
@@ -178,7 +181,7 @@ const PaymentStep = ({
           {i18n.backButton}
         </button>
         <PrimaryButton onClick={onNext} fullWidth={false} className="flex-[2]">
-          {i18n.payButton} {formatCurrency(totalAmount)}
+          {i18n.payButton} {formatPrice(totalAmount)}
         </PrimaryButton>
       </div>
     </div>

@@ -16,6 +16,7 @@ import ActionLink from "shared/components/UI/ActionLink";
 import EventDate from "shared/components/UI/EventDate";
 import BookmarkButton from "shared/components/UI/BookmarkButton";
 import PrimaryButton from "shared/components/UI/PrimaryButton";
+import { useCurrencyFormatter } from "shared/hooks/useCurrencyFormatter";
 import { resolveEventImage } from "../utils/eventFallbackMapper";
 
 /**
@@ -58,6 +59,7 @@ import { resolveEventImage } from "../utils/eventFallbackMapper";
  * A stateless, pure user interface element responsible for rendering a summarized preview tile of an event experience.
  * Consumes pre-localized properties to ensure separation of concerns between layout rendering and runtime i18n context state.
  * Refactored action layout using vertical stacking to ensure structural integrity across desktop and laptop viewports.
+ * The price is formatted with the shared currency hook so it follows the active app language.
  *
  * @component
  * @category Components/Events
@@ -82,6 +84,7 @@ const EventCard = ({
   variant = "default",
   i18n,
 }) => {
+  const formatPrice = useCurrencyFormatter();
   const resolvedImage = resolveEventImage(category, image);
   const isCompact = variant === "compact";
 
@@ -140,7 +143,7 @@ const EventCard = ({
             <span
               className={`font-bold text-secondary-title font-display ${isCompact ? "text-xs" : "text-sm"}`}
             >
-              ${price.toLocaleString()}
+              {formatPrice(price)}
             </span>
           </div>
 

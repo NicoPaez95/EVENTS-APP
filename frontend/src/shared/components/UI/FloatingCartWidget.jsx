@@ -10,12 +10,14 @@ import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useCart } from "../../../cart/context/CartContext";
 import { useTranslation } from "react-i18next";
+import { useCurrencyFormatter } from "../../hooks/useCurrencyFormatter";
 
 /**
  * FloatingCartWidget Component.
  *
  * Renders an absolute-positioned navigation micro-interface tracking aggregate items.
  * Directly couples useTranslation because it manages systemic layout text scopes independently.
+ * The total is formatted with the shared currency hook so it follows the active app language.
  *
  * @component
  * @category Shared/UI
@@ -25,6 +27,7 @@ const FloatingCartWidget = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { totalItems, totalAmount } = useCart();
+  const formatPrice = useCurrencyFormatter();
 
   /**
    * Internationalization Hook binding the container to the shared workspace.
@@ -56,7 +59,7 @@ const FloatingCartWidget = () => {
           {t("floatingCart.title")}
         </p>
         <p className="text-sm lg:text-base font-bold text-accent mt-0.5">
-          ${totalAmount.toLocaleString()}
+          {formatPrice(totalAmount)}
         </p>
       </div>
     </button>
