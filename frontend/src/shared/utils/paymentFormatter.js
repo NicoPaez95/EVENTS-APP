@@ -52,19 +52,27 @@ export const formatCVC = (value) => {
 
 /**
  * Formats a numeric value into a localized currency string using the Intl API.
- * Automatically defaults to USD and en-US representation for standard web billing profiles.
+ * Defaults to USD and en-US, with no decimals, for standard web billing profiles.
+ * Prefer the `useCurrencyFormatter` hook inside components so the locale follows
+ * the active UI language.
  *
  * @function formatCurrency
  * @param {number} value - The raw numeric price.
  * @param {string} [currency='USD'] - The ISO 4217 currency code (e.g., 'ARS', 'USD', 'EUR').
  * @param {string} [locale='en-US'] - The BCP 47 language tag (e.g., 'es-AR', 'en-US').
- * @returns {string} The beautifully formatted currency string.
+ * @param {number} [fractionDigits=0] - Number of decimal places to display.
+ * @returns {string} The formatted currency string.
  */
-export const formatCurrency = (value, currency = 'USD', locale = 'en-US') => {
+export const formatCurrency = (
+  value,
+  currency = 'USD',
+  locale = 'en-US',
+  fractionDigits = 0
+) => {
   return new Intl.NumberFormat(locale, {
     style: 'currency',
-    currency: currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    currency,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(value);
 };
