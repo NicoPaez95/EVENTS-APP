@@ -94,6 +94,10 @@ export default {
         'float-slow': 'float 4s ease-in-out infinite',
         heartbeat: 'heartbeat 0.4s ease-in-out',
       },
+      screens: {
+        xs: "475px",
+      },
+
     },
   },
   plugins: [],
