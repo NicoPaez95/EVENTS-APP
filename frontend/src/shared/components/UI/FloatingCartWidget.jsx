@@ -13,6 +13,13 @@ import { useTranslation } from "react-i18next";
 import { useCurrencyFormatter } from "../../hooks/useCurrencyFormatter";
 
 /**
+ * Routes where the widget must stay hidden: the cart itself and the auth screens,
+ * which are minimalist views without the app shell.
+ * @constant {string[]}
+ */
+const HIDDEN_ROUTES = ["/cart", "/login", "/register"];
+
+/**
  * FloatingCartWidget Component.
  *
  * Renders an absolute-positioned navigation micro-interface tracking aggregate items.
@@ -35,8 +42,10 @@ const FloatingCartWidget = () => {
    */
   const { t } = useTranslation("shared");
 
-  // Hide widget if user is already browsing the Cart page or completing checkout
-  if (totalItems === 0 || location.pathname === "/cart") return null;
+  // Hide the widget when the cart is empty or on the cart / authentication routes
+  if (totalItems === 0 || HIDDEN_ROUTES.includes(location.pathname)) {
+    return null;
+  }
 
   return (
     <button

@@ -1,4 +1,5 @@
 {
+    "loading": "Cargando...",
     "authModal": {
         "title": "Guarda tus Experiencias",
         "description": "¡Ups! Necesitas iniciar sesión para armar tu calendario personal de eventos. Crea una cuenta o inicia sesión para hacer un seguimiento de las experiencias premium.",
@@ -10,6 +11,7 @@
         "ariaLabel": "Ver el estado de tu carrito de compras"
     },
     "sidebar": {
+        "ariaLabel": "Filtros y herramientas",
         "sections": {
             "weather": "Meteorología 🌤️",
             "upcoming": "Próximas aventuras 📅",

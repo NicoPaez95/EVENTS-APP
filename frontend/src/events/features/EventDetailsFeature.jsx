@@ -32,13 +32,13 @@ import NotFound from "../../shared/components/UI/NotFound";
 import PageHeader from "shared/components/UI/PageHeader";
 
 /**
- * @typedef {Object} Venue
+ * @typedef {object} Venue
  * @property {string} name - The legal or commercial name of the physical building/location.
  * @property {string} city - The city name used for geospatial targeting and weather resolution.
  */
 
 /**
- * @typedef {Object} Event
+ * @typedef {object} Event
  * @property {string|number} id - The unique atomic resource identification signature.
  * @property {string} [title] - The human-readable name of the experience.
  * @property {string} [category] - The operational classification tag for recommendation filters.
@@ -57,7 +57,7 @@ import PageHeader from "shared/components/UI/PageHeader";
  *
  * @component
  * @category Features/Events
- * @param {Object} props - Component properties.
+ * @param {object} props - Component properties.
  * @param {Function} props.onTriggerCheckout - Pipeline interceptor callback targeting transactional layout managers.
  * @param {Function} props.onLocationFocusRequested - Bubble-up notification when the user interacts with venue locations.
  * @param {Function} [props.onEventLoaded] - Communication channel providing the loaded entity payload up to the page.
@@ -101,12 +101,13 @@ const EventDetailsFeature = ({
 
   /**
    * Guards the ticket booking flow enforcing authentication checks.
-   * Redirects anonymous traffic to authentication flows while saving active locations.
+   * Redirects anonymous traffic to authentication flows while saving the active location.
+   * The full location object is passed because LoginFeature reads `state.from.pathname`.
    * @param {Event} targetEvent - The active targeted experience element payload.
    */
   const handleSecureTickets = (targetEvent) => {
     if (!isAuthenticated) {
-      navigate("/login", { state: { from: location.pathname } });
+      navigate("/login", { state: { from: location } });
     } else if (onTriggerCheckout) {
       onTriggerCheckout(targetEvent);
     }
@@ -129,7 +130,7 @@ const EventDetailsFeature = ({
       <NotFound
         title={t("eventDetailsFeature.notFound.title")}
         message={t("eventDetailsFeature.notFound.message")}
-        link="/events"
+        link="/"
         linkText={t("eventDetailsFeature.notFound.linkText")}
       />
     );
@@ -208,10 +209,6 @@ EventDetailsFeature.propTypes = {
   onTriggerCheckout: PropTypes.func.isRequired,
   onLocationFocusRequested: PropTypes.func.isRequired,
   onEventLoaded: PropTypes.func,
-};
-
-EventDetailsFeature.defaultProps = {
-  onEventLoaded: null,
 };
 
 export default EventDetailsFeature;
