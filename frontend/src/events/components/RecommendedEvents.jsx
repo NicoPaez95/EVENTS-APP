@@ -100,8 +100,4 @@ RecommendedEvents.propTypes = {
   }).isRequired,
 };
 
-RecommendedEvents.defaultProps = {
-  events: [],
-};
-
 export default RecommendedEvents;

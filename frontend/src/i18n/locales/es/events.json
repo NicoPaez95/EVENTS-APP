@@ -37,7 +37,7 @@
     "events": {
         "eventsHeader": {
             "exploreEvents": "Explorar Eventos",
-            "searchExperiencies": "Buscando las mejores experiencias..."
+            "searchExperiences": "Buscando las mejores experiencias..."
         },
         "emptyState": {
             "error": {
@@ -94,7 +94,7 @@
     },
     "eventDetailhub": {
         "venueYlogistic": "Lugar y Logística",
-        "wheaterForecast": "Nota: Los pronósticos climáticos para",
+        "weatherForecast": "Nota: Los pronósticos climáticos para",
         "areUpdated": "se actualizan en tiempo real.",
         "dontForget": "No olvides consultar el mapa para encontrar la mejor ruta hacia "
     },
@@ -165,7 +165,7 @@
     "recommendedEventsFeature": {
         "title": "Recomendados para ti",
         "recommendedEvents": {
-            "title": "Eventos Recomendados"
+            "link": "Ver evento"
         }
     },
     "userAuthHub": {
@@ -275,6 +275,20 @@
             "location": "Ubicación"
         },
         "buttonSearch": "BUSCAR"
+    },
+    "validation": {
+        "email": {
+            "required": "El correo electrónico es obligatorio",
+            "invalid": "El formato del correo electrónico no es válido"
+        },
+        "password": {
+            "required": "La contraseña es obligatoria",
+            "tooShort": "La contraseña debe tener al menos {{min}} caracteres",
+            "tooLong": "La contraseña no puede superar los {{max}} caracteres"
+        },
+        "name": {
+            "required": "El nombre completo es obligatorio"
+        }
     },
     "backendErrors": {
         "invalidInputs": "Datos proporcionados no válidos. Por favor, revisa los campos e inténtalo de nuevo.",

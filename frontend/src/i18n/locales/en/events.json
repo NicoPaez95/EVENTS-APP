@@ -37,7 +37,7 @@
     "events": {
         "eventsHeader": {
             "exploreEvents": "Explore Events",
-            "searchExperiencies": "Searching for the best experiences..."
+            "searchExperiences": "Searching for the best experiences..."
         },
         "emptyState": {
             "error": {
@@ -94,7 +94,7 @@
     },
     "eventDetailhub": {
         "venueYlogistic": "Venue & Logistics",
-        "wheaterForecast": "Note: Weather forecasts for",
+        "weatherForecast": "Note: Weather forecasts for",
         "areUpdated": "are updated in real-time.",
         "dontForget": "Don't forget to check the map for the best route to "
     },
@@ -165,7 +165,7 @@
     "recommendedEventsFeature": {
         "title": "Recommended for you",
         "recommendedEvents": {
-            "title": "Recommended Events"
+            "link": "View event"
         }
     },
     "userAuthHub": {
@@ -275,6 +275,20 @@
             "location": "Location"
         },
         "buttonSearch": "SEARCH"
+    },
+    "validation": {
+        "email": {
+            "required": "Email is required",
+            "invalid": "Invalid email format"
+        },
+        "password": {
+            "required": "Password is required",
+            "tooShort": "Password must be at least {{min}} characters",
+            "tooLong": "Password cannot exceed {{max}} characters"
+        },
+        "name": {
+            "required": "Full name is required"
+        }
     },
     "backendErrors": {
         "invalidInputs": "Invalid data provided. Please check your fields and try again.",
