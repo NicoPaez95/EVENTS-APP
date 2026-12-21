@@ -22,7 +22,7 @@ import PropTypes from "prop-types";
  *
  * An atomic, stateless button that encapsulates the visual representation of saving or removing
  * a target entity. It automatically intercepts pointer interactions to prevent unwanted parent bubble
- * propagation workflows.
+ * propagation workflows. In "save" mode it exposes its state through `aria-pressed`.
  *
  * @component
  * @category Shared/UI
@@ -42,6 +42,8 @@ const BookmarkButton = ({
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
+      aria-hidden="true"
+      focusable="false"
     >
       <path
         strokeLinecap="round"
@@ -58,6 +60,8 @@ const BookmarkButton = ({
       viewBox="0 0 24 24"
       fill={isSaved ? "currentColor" : "none"}
       stroke="currentColor"
+      aria-hidden="true"
+      focusable="false"
       className={`w-5 h-5 transition-all duration-300 ${
         isSaved
           ? "text-danger scale-110 animate-heartbeat"
@@ -104,6 +108,7 @@ const BookmarkButton = ({
       type="button"
       onClick={handleInteraction}
       aria-label={showRemoveButton ? "Remove experience" : "Save experience"}
+      aria-pressed={showRemoveButton ? undefined : isSaved}
       className={`group p-3 rounded-full backdrop-blur-md shadow-md hover:shadow-lg transition-all duration-300 hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary/40 ${buttonColorStyles} ${className}`}
     >
       {showRemoveButton ? CLOSE_ICON : HEART_ICON}
@@ -116,12 +121,6 @@ BookmarkButton.propTypes = {
   showRemoveButton: PropTypes.bool,
   onClick: PropTypes.func.isRequired,
   className: PropTypes.string,
-};
-
-BookmarkButton.defaultProps = {
-  isSaved: false,
-  showRemoveButton: false,
-  className: "",
 };
 
 export default BookmarkButton;

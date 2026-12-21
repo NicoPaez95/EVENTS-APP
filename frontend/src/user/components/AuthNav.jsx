@@ -6,7 +6,7 @@
  * @author Nico Paez
  */
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import PrimaryButton from "shared/components/UI/PrimaryButton";
 import SecondaryButton from "shared/components/UI/SecondaryButton";
 import {
@@ -37,6 +37,7 @@ import {
  * @returns {JSX.Element} Structural navigation indicators.
  */
 const AuthNav = ({ isAuthenticated, userName, onLogout, userAvatar, i18n }) => {
+  const navigate = useNavigate();
   if (isAuthenticated) {
     const initials = getInitials(userName);
     const gradientClasses = getAvatarColorGradient(userName);
@@ -101,17 +102,21 @@ const AuthNav = ({ isAuthenticated, userName, onLogout, userAvatar, i18n }) => {
 
   return (
     <div className="flex items-center gap-6">
-      <Link to="/login" tabIndex={-1}>
-        <SecondaryButton size="sm" fullWidth={false}>
-          {i18n.login}
-        </SecondaryButton>
-      </Link>
+      <SecondaryButton
+        size="sm"
+        fullWidth={false}
+        onClick={() => navigate("/login")}
+      >
+        {i18n.login}
+      </SecondaryButton>
 
-      <Link to="/register" tabIndex={-1}>
-        <PrimaryButton size="sm" fullWidth={false}>
-          {i18n.getstarted}
-        </PrimaryButton>
-      </Link>
+      <PrimaryButton
+        size="sm"
+        fullWidth={false}
+        onClick={() => navigate("/register")}
+      >
+        {i18n.getstarted}
+      </PrimaryButton>
     </div>
   );
 };

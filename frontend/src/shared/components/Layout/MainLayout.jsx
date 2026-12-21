@@ -2,6 +2,7 @@
  * @file MainLayout.jsx
  * @description Primary UI Shell orchestrating the application's global layout structure.
  * Manages core responsive grids, persistent navigation elements, and dynamic nested routing viewports.
+ * Owns the page landmarks: exactly one <main> and one <aside>.
  * @module components/shared/layouts/MainLayout
  * @author Nico Paez
  */
@@ -9,6 +10,7 @@
 import React from "react";
 import PropTypes from "prop-types";
 import { Outlet } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Sidebar from "./Sidebar";
 import HeaderBar from "./HeaderBar";
 
@@ -20,12 +22,14 @@ import HeaderBar from "./HeaderBar";
  *
  * Architectural Design:
  * - Nested Route Hosting: Leverages the react-router-dom `Outlet` to establish
- *   a parent routing viewport where dynamic page views are seamlessly injected.
+ * a parent routing viewport where dynamic page views are seamlessly injected.
  * - Flexible Grid Architecture: Implements a responsive Tailwind grid that evaluates
- *   the `showSidebar` state, alternating between a multi-column discovery layout
- *   and a focused, high-density presentation block for specific domain views.
+ * the `showSidebar` state, alternating between a multi-column discovery layout
+ * and a focused, high-density presentation block for specific domain views.
  * - Legacy Compatibility Matrix: Preserves direct `children` injection slots to safely
- *   support standard non-routed page wrappers without introducing breaking changes.
+ * support standard non-routed page wrappers without introducing breaking changes.
+ * - Landmark Ownership: This is the only place that renders <main> and <aside>.
+ * Child components (pages, SidebarAccordion) must not declare their own.
  *
  * @component
  * @category Components/Shared
@@ -35,6 +39,8 @@ import HeaderBar from "./HeaderBar";
  * @returns {React.JSX.Element} The foundational layout architecture shell.
  */
 const MainLayout = ({ children, showSidebar = true }) => {
+  const { t } = useTranslation("shared");
+
   return (
     <div className="container mx-auto px-4 py-6 min-h-screen">
       {/* Persistent Global Header */}
@@ -45,12 +51,11 @@ const MainLayout = ({ children, showSidebar = true }) => {
           showSidebar ? "lg:grid-cols-12" : "max-w-7xl mx-auto w-full"
         } gap-8`}
       >
-        {/* Primary Content Region */}
+        {/* Primary Content Region (implicit "main" landmark) */}
         <main
           className={
             showSidebar ? "lg:col-span-9 space-y-10" : "w-full space-y-10"
           }
-          role="main"
         >
           {/* 
             The Outlet acts as a declarative layout placeholder for the current route.
@@ -66,12 +71,15 @@ const MainLayout = ({ children, showSidebar = true }) => {
         </main>
 
         {/* 
-          Conditional Sidebar:
+          Conditional Sidebar (implicit "complementary" landmark):
           Evaluates the parent layout configuration rule to conditionally mount
           and isolate context navigation panels.
         */}
         {showSidebar && (
-          <aside className="lg:col-span-3" role="complementary">
+          <aside
+            className="lg:col-span-3"
+            aria-label={t("sidebar.ariaLabel", "Filters and tools")}
+          >
             <Sidebar />
           </aside>
         )}

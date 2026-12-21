@@ -10,13 +10,14 @@ import React from "react";
 import PropTypes from "prop-types";
 
 /**
- * @typedef {Object} SecondaryButtonProps
+ * @typedef {object} SecondaryButtonProps
  * @property {React.ReactNode} children - Dynamic node content acting as the active label for the action button.
- * @property {boolean} [isLoading=false] - Operational toggle that replaces label contents with animation spinners and limits interaction.
- * @property {string} [loadingText="Loading..."] - Alternate contextual label displayed exclusively when the loading state is active.
- * @property {boolean} [fullWidth=true] - Structural flag enforcing block layout matching 100% width of the direct parent viewport boundary.
- * @property {'sm'|'md'|'lg'} [size='md'] - Visual scale configuration key used to scale inner spacing tokens and font dimensions.
- * @property {string} [className=""] - Extensible string placeholder used to inject micro-layout parameters or position updates.
+ * @property {boolean} [isLoading] - Replaces label contents with a spinner and limits interaction.
+ * @property {string} [loadingText] - Alternate label displayed exclusively when the loading state is active.
+ * @property {boolean} [fullWidth] - Enforces 100% width of the parent.
+ * @property {'sm'|'md'|'lg'} [size] - Visual scale configuration key.
+ * @property {'button'|'submit'} [type] - Native button type.
+ * @property {string} [className] - Extensible string to inject micro-layout parameters.
  */
 
 /**
@@ -24,6 +25,7 @@ import PropTypes from "prop-types";
  *
  * An atomic component that standardizes alternative or low-priority actions.
  * Complements PrimaryButton by using a softer border/background footprint.
+ * Defaults to type="button".
  *
  * @component
  * @category Shared/UI
@@ -36,6 +38,7 @@ const SecondaryButton = ({
   loadingText = "Loading...",
   fullWidth = true,
   size = "md",
+  type = "button",
   className = "",
   ...props
 }) => {
@@ -49,7 +52,7 @@ const SecondaryButton = ({
   return (
     <button
       {...props}
-      type={props.type || "button"}
+      type={type === "submit" ? "submit" : "button"}
       disabled={isLoading || props.disabled}
       className={`
         ${fullWidth ? "w-full" : "w-auto"}
@@ -90,7 +93,10 @@ const SecondaryButton = ({
     >
       {isLoading ? (
         <>
-          <span className="w-4 h-4 border-2 border-current/20 border-t-current rounded-full animate-spin" />
+          <span
+            className="w-4 h-4 border-2 border-current/20 border-t-current rounded-full animate-spin"
+            aria-hidden="true"
+          />
           <span>{loadingText}</span>
         </>
       ) : (
@@ -106,16 +112,8 @@ SecondaryButton.propTypes = {
   loadingText: PropTypes.string,
   fullWidth: PropTypes.bool,
   size: PropTypes.oneOf(["sm", "md", "lg"]),
+  type: PropTypes.oneOf(["button", "submit"]),
   className: PropTypes.string,
-};
-
-// Declared explicitly to sustain architecture uniformity with the atomic design ecosystem
-SecondaryButton.defaultProps = {
-  isLoading: false,
-  loadingText: "Loading...",
-  fullWidth: true,
-  size: "md",
-  className: "",
 };
 
 export default SecondaryButton;

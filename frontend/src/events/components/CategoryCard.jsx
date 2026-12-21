@@ -14,14 +14,16 @@ import { resolveCategoryFallback } from "../utils/categoryAssetMapper";
  * @typedef {Object} CategoryCardProps
  * @property {string} title - The explicit display title of the category (e.g., 'Music', 'Tech').
  * @property {string} imagekey - The unique asset resolution token mapped to static local images.
- * @property {Function} onClick - Interceptor callback executed upon pointer activation or keyboard confirmation.
+ * @property {Function} onClick - Interceptor callback executed upon activation (click, Enter or Space).
  */
 
 /**
  * CategoryCard Presentational Component.
  *
  * A stateless, pure user interface element responsible for rendering an interactive category tile.
- * Leverages local synchronous resolution for background layers and enforces semantic keyboard accessibility boundaries.
+ * Leverages local synchronous resolution for background layers. The whole card is clickable through a
+ * native <button> stretched over it, so keyboard and assistive technology support comes for free
+ * while the visible title keeps its heading semantics.
  *
  * @component
  * @category Components/Events
@@ -39,21 +41,12 @@ const CategoryCard = ({ title, imagekey, onClick }) => {
         - Mobile: Fixed width (`w-64`) to preserve story card aspect ratio during swipe scrolling.
         - Desktop (`md:w-full`): Adapts dynamically to 100% of the parent wrapper width to maintain spacing and scaling.
       */
-      className="relative w-64 md:w-full h-40 rounded-xl overflow-hidden cursor-pointer shadow-sm border border-solid border-secondary-border hover:shadow-md hover:scale-[1.02] transition-all duration-300 group"
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onClick();
-        }
-      }}
+      className="relative w-64 md:w-full h-40 rounded-xl overflow-hidden shadow-sm border border-solid border-secondary-border hover:shadow-md hover:scale-[1.02] transition-all duration-300 group"
     >
-      {/* Visual Asset Layer */}
+      {/* Visual Asset Layer (decorative: the button below carries the accessible name) */}
       <img
         src={imageSrc}
-        alt={`${title} category background`}
+        alt=""
         className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
         loading="lazy"
       />
@@ -67,6 +60,14 @@ const CategoryCard = ({ title, imagekey, onClick }) => {
           {title}
         </h3>
       </div>
+
+      {/* Native interactive layer: covers the card, focusable, Enter/Space handled by the browser */}
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={title}
+        className="absolute inset-0 z-10 w-full h-full cursor-pointer rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+      />
     </article>
   );
 };

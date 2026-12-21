@@ -28,7 +28,8 @@ import {
  * a structured and accessible card layout.
  *
  * Design Principles:
- * - Semantic HTML: Uses `<article>` and `<section>` to define content relationships.
+ * - Semantic HTML: Uses `<section>` and `<article>` to define content relationships.
+ * - Single Heading: Exactly one <h1> labels the section (aria-labelledby points to it).
  * - Visual Hierarchy: Employs varied typography and tracking to distinguish labels from data.
  * - Motion Design: Includes entry animations for a smoother user experience.
  *
@@ -53,24 +54,18 @@ const UserProfileCard = ({ user, i18n }) => {
       className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 animate-in fade-in slide-in-from-bottom-2 duration-500"
       aria-labelledby="profile-title"
     >
-      <h1
-        id="profile-title"
-        className="text-3xl font-bold text-slate-900 mb-6 font-display"
-      >
-        {i18n.title}
-      </h1>
-
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-5 mb-8 pb-6 border-b border-slate-50">
           <div className="relative select-none shrink-0">
             {user.avatarUrl ? (
               <img
                 src={user.avatarUrl}
-                alt={user.name}
+                alt=""
                 className="w-16 h-16 rounded-2xl object-cover border border-slate-100 shadow-sm"
               />
             ) : (
               <div
+                aria-hidden="true"
                 className={`w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-black tracking-wider bg-gradient-to-br shadow-inner ${gradientClasses}`}
               >
                 {initials}
@@ -113,7 +108,10 @@ const UserProfileCard = ({ user, i18n }) => {
         <div className="pt-6 border-t border-slate-50">
           <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
             {/* Visual indicator of account validity */}
-            <span className="w-2 h-2 mr-2 bg-green-500 rounded-full"></span>
+            <span
+              className="w-2 h-2 mr-2 bg-green-500 rounded-full"
+              aria-hidden="true"
+            ></span>
             {i18n.activeAccount}
           </span>
         </div>

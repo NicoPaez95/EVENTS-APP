@@ -3,23 +3,28 @@
  * @description Reusable atomic component for the design system's primary action button.
  * @module shared/components/UI/PrimaryButton
  * @author Nico Paez
- *
  */
+
 import React from "react";
 import PropTypes from "prop-types";
+
 /**
  * PrimaryButton Component.
  *
  * A high-level atomic component that standardizes primary actions.
  * Supports different sizes and full-width layouts while maintaining brand consistency.
+ * Defaults to type="button"; pass type="submit" explicitly for form submission.
  *
  * @component
- * @param {Object} props
+ * @param {object} props - Component properties.
  * @param {React.ReactNode} props.children - Button label.
  * @param {boolean} [props.isLoading] - Shows spinner and disables interaction.
- * @param {boolean} [props.fullWidth=true] - If the button should take 100% of container.
- * @param {'sm'|'md'|'lg'} [props.size='md'] - Visual scale of the button.
+ * @param {string} [props.loadingText] - Label shown next to the spinner while loading.
+ * @param {boolean} [props.fullWidth] - If the button should take 100% of container.
+ * @param {'sm'|'md'|'lg'} [props.size] - Visual scale of the button.
+ * @param {'button'|'submit'} [props.type] - Native button type.
  * @param {string} [props.className] - Extra Tailwind classes for specific positioning.
+ * @returns {React.JSX.Element} The primary action button.
  */
 const PrimaryButton = ({
   children,
@@ -27,6 +32,7 @@ const PrimaryButton = ({
   loadingText,
   fullWidth = true,
   size = "md",
+  type = "button",
   className = "",
   ...props
 }) => {
@@ -40,6 +46,7 @@ const PrimaryButton = ({
   return (
     <button
       {...props}
+      type={type === "submit" ? "submit" : "button"}
       disabled={isLoading || props.disabled}
       className={`
         ${fullWidth ? "w-full" : "w-auto"}
@@ -55,7 +62,10 @@ const PrimaryButton = ({
     >
       {isLoading ? (
         <>
-          <span className="w-4 h-4 border-2 border-inverse/30 border-t-inverse rounded-full animate-spin" />
+          <span
+            className="w-4 h-4 border-2 border-inverse/30 border-t-inverse rounded-full animate-spin"
+            aria-hidden="true"
+          />
           <span>{loadingText || "Loading..."}</span>
         </>
       ) : (
@@ -71,6 +81,8 @@ PrimaryButton.propTypes = {
   loadingText: PropTypes.string,
   fullWidth: PropTypes.bool,
   size: PropTypes.oneOf(["sm", "md", "lg"]),
+  type: PropTypes.oneOf(["button", "submit"]),
   className: PropTypes.string,
 };
+
 export default PrimaryButton;

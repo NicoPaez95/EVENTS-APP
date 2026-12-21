@@ -15,11 +15,14 @@ import PropTypes from "prop-types";
  *
  * Architectural Strategy:
  * - Fluid Layout Transition: Bypasses mobile interaction boundaries on desktop viewports (`md:`),
- *   stripping card containers, shadow layers, and overflow rules to enforce static vertical placement.
+ * stripping card containers, shadow layers, and overflow rules to enforce static vertical placement.
  * - Hardware Accelerated Animation: Employs controlled CSS max-height transitions coupled with
- *   opacity filters to prevent rendering pipeline delays during programmatic state expansion.
+ * opacity filters to prevent rendering pipeline delays during programmatic state expansion.
  * - Semantic Isolation: Enforces layout properties downstream onto children nodes without
- *   intercepting state scopes or causing business context re-evaluation.
+ * intercepting state scopes or causing business context re-evaluation.
+ * - Accessible Accordion Pattern: Each trigger is a <button> nested inside a heading and wired
+ * to its panel through aria-expanded / aria-controls. The root is a plain <div>: the
+ * "complementary" landmark is provided once by MainLayout.
  *
  * @component
  * @category Components/Shared/UI
@@ -46,54 +49,63 @@ const SidebarAccordion = ({ widgets = [] }) => {
   if (!widgets || widgets.length === 0) return null;
 
   return (
-    <aside
-      className="w-full space-y-3 md:space-y-8"
-      role="complementary"
-      aria-label="Filters and tools"
-    >
+    <div className="w-full space-y-3 md:space-y-8">
       {widgets.map((widget, index) => {
         const isOpen = activeIndex === index;
+        const baseId = widget.id || `sidebar-widget-${index}`;
+        const headerId = `${baseId}-header`;
+        const panelId = `${baseId}-panel`;
 
         return (
           <div
-            key={widget.id || index}
+            key={baseId}
             className="bg-surface rounded-2xl border border-slate-100 shadow-sm overflow-hidden 
                        transition-all duration-300
                        md:border-none md:shadow-none md:bg-transparent md:overflow-visible"
           >
             {/* Widget Interactive Header Trigger (Mobile only) */}
-            <button
-              type="button"
-              onClick={() => toggleWidget(index)}
-              className="w-full flex items-center justify-between p-4 text-left font-bold text-secondary 
-                         md:p-0 md:mb-4 md:pointer-events-none md:cursor-default selection:bg-transparent"
-              aria-expanded={isOpen}
-            >
-              <h3 className="text-sm sm:text-base tracking-wide uppercase font-black text-primary md:text-primary">
-                {widget.title}
-              </h3>
+            <h3 className="m-0">
+              <button
+                type="button"
+                id={headerId}
+                onClick={() => toggleWidget(index)}
+                className="w-full flex items-center justify-between p-4 text-left text-sm sm:text-base tracking-wide uppercase font-black text-primary
+                           focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary
+                           md:p-0 md:mb-4 md:pointer-events-none md:cursor-default selection:bg-transparent"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+              >
+                <span>{widget.title}</span>
 
-              {/* Action indicator glyph, hidden from viewports above mobile thresholds */}
-              <div className="md:hidden transition-transform duration-300 shrink-0 text-primary">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={2.5}
-                  stroke="currentColor"
-                  className={`w-4 h-4 transition-transform duration-300 ${isOpen ? "rotate-180" : "rotate-0"}`}
+                {/* Action indicator glyph, hidden from viewports above mobile thresholds */}
+                <span
+                  className="md:hidden transition-transform duration-300 shrink-0 text-primary"
+                  aria-hidden="true"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="m19.5 8.25-7.5 7.5-7.5-7.5"
-                  />
-                </svg>
-              </div>
-            </button>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={2.5}
+                    stroke="currentColor"
+                    focusable="false"
+                    className={`w-4 h-4 transition-transform duration-300 ${isOpen ? "rotate-180" : "rotate-0"}`}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                    />
+                  </svg>
+                </span>
+              </button>
+            </h3>
 
             {/* Content Viewport Frame with hardware-accelerated fallback layers */}
             <div
+              id={panelId}
+              role="region"
+              aria-labelledby={headerId}
               className={`transition-all duration-300 ease-in-out 
                 md:!max-h-none md:!opacity-100 md:!visible md:!overflow-visible
                 ${
@@ -113,7 +125,7 @@ const SidebarAccordion = ({ widgets = [] }) => {
           </div>
         );
       })}
-    </aside>
+    </div>
   );
 };
 

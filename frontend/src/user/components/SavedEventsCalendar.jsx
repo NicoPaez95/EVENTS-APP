@@ -46,6 +46,8 @@ import EventThumbnail from "shared/components/UI/EventThumbnail";
 
 const CHEVRON_DOWN = (
   <svg
+    aria-hidden="true"
+    focusable="false"
     xmlns="http://www.w3.org/2000/svg"
     className="h-4 w-4"
     fill="none"
@@ -63,6 +65,8 @@ const CHEVRON_DOWN = (
 
 const CHEVRON_LEFT = (
   <svg
+    aria-hidden="true"
+    focusable="false"
     xmlns="http://www.w3.org/2000/svg"
     className="h-4 w-4"
     fill="none"
@@ -80,6 +84,8 @@ const CHEVRON_LEFT = (
 
 const CHEVRON_RIGHT = (
   <svg
+    aria-hidden="true"
+    focusable="false"
     xmlns="http://www.w3.org/2000/svg"
     className="h-4 w-4"
     fill="none"
@@ -139,6 +145,7 @@ const SavedEventsCalendar = ({
       <header className="flex justify-between items-center mb-6">
         <div className="relative">
           <button
+            type="button"
             onClick={() => setShowMonthPicker(!showMonthPicker)}
             className="group flex items-center gap-2 hover:bg-secondary-light px-2 py-1 -ml-2 rounded-lg transition-all"
             aria-haspopup="grid"
@@ -164,6 +171,7 @@ const SavedEventsCalendar = ({
               <div className="grid grid-cols-3 gap-2">
                 {MONTHS_SHORT.map((month, index) => (
                   <button
+                    type="button"
                     key={month}
                     onClick={() => {
                       onSelectMonth(index);
@@ -185,6 +193,7 @@ const SavedEventsCalendar = ({
 
         <div className="flex gap-1">
           <button
+            type="button"
             onClick={onPrevMonth}
             aria-label="Previous month"
             className="p-2 hover:bg-secondary-light rounded-lg text-secondary hover:text-primary transition-colors"
@@ -192,6 +201,7 @@ const SavedEventsCalendar = ({
             {CHEVRON_LEFT}
           </button>
           <button
+            type="button"
             onClick={onNextMonth}
             aria-label="Next month"
             className="p-2 hover:bg-secondary-light rounded-lg text-secondary hover:text-primary transition-colors"
@@ -254,7 +264,10 @@ const SavedEventsCalendar = ({
           return (
             <div key={day} className="relative">
               <button
+                type="button"
                 onMouseEnter={() => hasEvents && setHoveredDate(dateKey)}
+                onBlur={() => setHoveredDate(null)}
+                onFocus={() => hasEvents && setHoveredDate(dateKey)}
                 onMouseLeave={() => setHoveredDate(null)}
                 onClick={() => hasEvents && onDateClick(dateKey)}
                 disabled={!hasEvents}

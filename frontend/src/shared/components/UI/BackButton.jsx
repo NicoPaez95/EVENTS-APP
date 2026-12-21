@@ -18,12 +18,10 @@ import PropTypes from "prop-types";
  *
  * @component
  * @category Components/Shared/UI
- *
- * @param {Object} props - Component properties.
- * @param {string} [props.label="BACK TO EXPLORATION"] - The text displayed next to the icon.
+ * @param {object} props - Component properties.
+ * @param {string} [props.label] - The text displayed next to the icon.
  * @param {string} [props.to] - Specific path to navigate to. If omitted,
  * defaults to the browser's history back (-1).
- *
  * @returns {React.JSX.Element} A stylized and interactive navigation button.
  */
 const BackButton = ({ label = "BACK TO EXPLORATION", to }) => {
@@ -43,6 +41,7 @@ const BackButton = ({ label = "BACK TO EXPLORATION", to }) => {
 
   return (
     <button
+      type="button"
       onClick={handleBack}
       className="text-secondary hover:text-primary focus:text-primary focus:outline-none flex items-center gap-2 font-bold text-sm transition-colors group"
       aria-label={label}
