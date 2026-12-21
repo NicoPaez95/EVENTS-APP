@@ -6,7 +6,7 @@
  * @author Nico Paez
  */
 
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthModal } from "../../context/AuthModalContext";
 import { useTranslation } from "react-i18next";
@@ -18,6 +18,7 @@ import SecondaryButton from "./SecondaryButton";
  *
  * Renders the structural layout and redirection behaviors for the guest interception workflow.
  * Directly initializes useTranslation because it operates as a global ambient shell element.
+ * Dismissal is available through the cancel button, the backdrop (pointer) and the Escape key (keyboard).
  *
  * @component
  * @category Components/Shared/UI
@@ -43,6 +44,21 @@ const AuthModalContainer = () => {
     navigate("/login");
   }, [closeAuthPrompt, navigate]);
 
+  /**
+   * Keyboard dismissal: closes the modal when Escape is pressed while it is open.
+   * The listener is removed on close and on unmount.
+   */
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") closeAuthPrompt();
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, closeAuthPrompt]);
+
   if (!isOpen) return null;
 
   return (
@@ -52,8 +68,12 @@ const AuthModalContainer = () => {
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      {/* Backdrop Click Dismissal Safeguard */}
-      <div className="absolute inset-0" onClick={closeAuthPrompt} />
+      {/* Backdrop click dismissal: pointer-only convenience, hidden from assistive tech (Escape and Cancel cover keyboard users) */}
+      <div
+        className="absolute inset-0"
+        onClick={closeAuthPrompt}
+        aria-hidden="true"
+      />
 
       {/* Modal Surface Structure (Overflow-hidden is added to contain the blurs)*/}
       <div className="relative bg-surface w-full max-w-md rounded-3xl shadow-2xl border border-secondary-border/20 text-center animate-in zoom-in-95 duration-300 z-10 overflow-hidden flex flex-col animate-float-slow ">
@@ -71,7 +91,10 @@ const AuthModalContainer = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-black/15 pointer-events-none" />
 
           {/* Decorative Status Identity Badge (Inserted floating inside the Banner) */}
-          <div className="relative w-16 h-16 rounded-2xl bg-surface/10 backdrop-blur-md text-surface text-3xl flex items-center justify-center shadow-lg border border-surface/20 z-10 translate-y-4">
+          <div
+            className="relative w-16 h-16 rounded-2xl bg-surface/10 backdrop-blur-md text-surface text-3xl flex items-center justify-center shadow-lg border border-surface/20 z-10 translate-y-4"
+            aria-hidden="true"
+          >
             ✨
           </div>
         </div>
