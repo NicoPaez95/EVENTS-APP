@@ -145,7 +145,7 @@ const EventsFeature = ({ onDirectPurchase }) => {
           window.dispatchEvent(new CustomEvent("app:search-focus-requested"))
         }
         exploreEvents={t("events.eventsHeader.exploreEvents")}
-        searchExperiencies={t("events.eventsHeader.searchExperiences")}
+        searchExperiences={t("events.eventsHeader.searchExperiences")}
       />
 
       <EventGrid

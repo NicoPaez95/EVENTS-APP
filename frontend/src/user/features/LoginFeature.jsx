@@ -1,10 +1,21 @@
-import { useState } from "react";
+/**
+ * @file LoginFeature.jsx
+ * @description Smart container managing the login lifecycle: validation, async submission,
+ * localized feedback and post-authentication redirection.
+ * @module features/user/LoginFeature
+ * @author Nico Paez
+ */
+
+import { useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useFormValidation } from "../hooks/useFormValidation";
 import useNotification from "../hooks/useNotification";
 import LoginForm from "../components/LoginForm";
-import { validateLogin } from "../utils/authValidators";
+import {
+  validateLogin,
+  translateValidationErrors,
+} from "../utils/authValidators";
 import { useTranslation } from "react-i18next";
 import { mapBackendErrorToKey } from "../utils/errorMapper";
 
@@ -20,6 +31,8 @@ import { mapBackendErrorToKey } from "../utils/errorMapper";
  * the View (LoginForm) purely presentational and decoupled from localization hooks.
  * - **Post-Login Recovery**: Uses React Router's `location.state` to redirect users
  * back to their original destination (Deep Linking).
+ * - **Localized Validation**: Validators return i18n keys; they are translated here at render
+ * time so messages follow the active language.
  * - **Feedback Management**: Coordinates toast notifications for both success and server-side
  * error states by utilizing a central backend-to-i18n translation mapper.
  *
@@ -38,7 +51,7 @@ const LoginFeature = () => {
   /**
    * Navigation Recovery:
    * Determines the redirection target after a successful login.
-   * Defaults to '/profile' if no previous intent was captured by ProtectedRoute.
+   * Defaults to '/profile' if no previous intent was captured (expects a location object in state.from).
    */
   const from = location.state?.from?.pathname || "/profile";
 
@@ -49,6 +62,15 @@ const LoginFeature = () => {
   const { values, errors, handleChange, isValid } = useFormValidation(
     { email: "", password: "" },
     validateLogin
+  );
+
+  /**
+   * Validation errors resolved to the active language.
+   * @type {Object<string, string>}
+   */
+  const translatedErrors = useMemo(
+    () => translateValidationErrors(errors, t),
+    [errors, t]
   );
 
   /**
@@ -64,8 +86,6 @@ const LoginFeature = () => {
 
     setIsLoading(true);
     try {
-      console.log("[LoginFeature]: Attempting login for", values.email);
-
       // 2. Domain logic execution
       await login(values.email, values.password);
 
@@ -91,7 +111,7 @@ const LoginFeature = () => {
   return (
     <LoginForm
       values={values}
-      errors={errors}
+      errors={translatedErrors}
       onChange={handleChange}
       onSubmit={handleSubmit}
       isLoading={isLoading}
@@ -102,8 +122,6 @@ const LoginFeature = () => {
           password: t("loginFeature.loginForm.password"),
           loadingText: t("loginFeature.loginForm.loadingText"),
           signin: t("loginFeature.loginForm.signin"),
-          notAccount: t("loginFeature.loginForm.notAccount"),
-          register: t("loginFeature.loginForm.register"),
         },
       }}
     />

@@ -1,18 +1,21 @@
 /**
  * @file RegisterFeature.jsx
- * @description Smart container and feature orchestrator managing the user authentication registration lifecycle.
+ * @description Smart container and feature orchestrator managing the user registration lifecycle.
  * Coordinates validation hooks, async execution flows, error mapping layers, and multi-language form schemas.
  * @module features/user/containers/RegisterFeature
  * @author Nico Paez
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../hooks/useAuth";
 import { useFormValidation } from "../hooks/useFormValidation";
 import RegisterForm from "../components/RegisterForm";
-import { validateRegister } from "user/utils/authValidators";
+import {
+  validateRegister,
+  translateValidationErrors,
+} from "user/utils/authValidators";
 import { mapBackendErrorToKey } from "../utils/errorMapper";
 
 /**
@@ -21,6 +24,7 @@ import { mapBackendErrorToKey } from "../utils/errorMapper";
  * This component orchestrates the user registration lifecycle. It bridges the
  * gap between the presentational `RegisterForm` and the global `AuthContext`,
  * managing asynchronous states, server-side error mapping, and internationalized feedback.
+ * Validation messages are translated at render time so they follow the active language.
  *
  * @component
  * @category Features/User
@@ -48,6 +52,15 @@ const RegisterFeature = () => {
   );
 
   /**
+   * Validation errors resolved to the active language.
+   * @type {Object<string, string>}
+   */
+  const translatedErrors = useMemo(
+    () => translateValidationErrors(errors, t),
+    [errors, t]
+  );
+
+  /**
    * Orchestrates the registration submission, maps API exceptions, and updates local error state.
    * @async
    * @param {React.FormEvent} e - Form event object.
@@ -61,11 +74,6 @@ const RegisterFeature = () => {
 
     setIsLoading(true);
     try {
-      console.log(
-        "[RegisterFeature]: Attempting to register user",
-        values.name
-      );
-
       // Step 2: Invoke Auth Domain logic
       await register(values.name, values.email, values.password);
 
@@ -87,7 +95,7 @@ const RegisterFeature = () => {
     <>
       {/* 
         Global Server Feedback Area: 
-        Displays exceptions mapped cleanly to your custom 'danger' semantic design tokens.
+        Displays exceptions mapped cleanly to the 'danger' semantic design tokens.
       */}
       {serverError && (
         <div
@@ -100,7 +108,7 @@ const RegisterFeature = () => {
 
       <RegisterForm
         values={values}
-        errors={errors}
+        errors={translatedErrors}
         onChange={handleChange}
         onSubmit={handleSubmit}
         isLoading={isLoading}
@@ -113,8 +121,6 @@ const RegisterFeature = () => {
             password: t("registerFeature.registerForm.password"),
             loadingText: t("registerFeature.registerForm.loadingText"),
             createAccount: t("registerFeature.registerForm.createAccount"),
-            yesAccount: t("registerFeature.registerForm.yesAccount"),
-            signin: t("registerFeature.registerForm.signin"),
           },
         }}
       />

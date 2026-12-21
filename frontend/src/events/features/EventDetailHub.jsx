@@ -114,7 +114,7 @@ const EventDetailHub = () => {
 
               <div className="p-5 bg-slate-50 rounded-2xl border border-slate-100">
                 <p className="text-slate-500 text-xs leading-relaxed italic">
-                  {t("eventDetailhub.wheaterForecast")}{" "}
+                  {t("eventDetailhub.weatherForecast")}{" "}
                   <strong>{loadedEvent.venue?.city}</strong>{" "}
                   {t("eventDetailhub.areUpdated")}{" "}
                   {t("eventDetailhub.dontForget")}{" "}

@@ -69,7 +69,7 @@ const UpcomingListFeature = () => {
     return (
       <div className="flex justify-center items-center min-h-[400px]">
         <p className="text-lg font-medium text-secondary animate-pulse">
-          {t("savedEventsListFeature.loading")}
+          {t("upcomingListFeature.scanning")}
         </p>
       </div>
     );

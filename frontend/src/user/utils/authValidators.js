@@ -1,60 +1,127 @@
 /**
- * Auth Validation Utilities.
- * * This module contains pure functions dedicated to enforcing business rules
- * for user identity inputs. These validators are decoupled from the UI
- * and can be used in both forms and unit tests.
- * * @module Utils/AuthValidators
+ * @file authValidators.js
+ * @description Auth Validation Utilities.
+ * Pure functions enforcing business rules for user identity inputs. They are decoupled
+ * from the UI and return i18n keys (not final text), so the calling feature decides the language.
+ * Password limits mirror the backend route validation (8-72 characters on register).
+ * @module Utils/AuthValidators
+ * @author Nico Paez
  */
 
 /**
- * Validates login credentials based on format and presence.
- * * @function validateLogin
- * @param {Object} values - The form state containing email and password.
+ * Minimum password length accepted on registration. Mirrors the backend rule.
+ * @constant {number}
+ */
+export const PASSWORD_MIN_LENGTH = 8;
+
+/**
+ * Maximum password length. bcrypt only uses the first 72 bytes.
+ * @constant {number}
+ */
+export const PASSWORD_MAX_LENGTH = 72;
+
+/**
+ * Basic email shape check (the backend runs the strict validation).
+ * @constant {RegExp}
+ */
+const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+
+/**
+ * @typedef {object} ValidationError
+ * @property {string} key - i18n key resolved in the "events" namespace.
+ * @property {object} [values] - Interpolation values for the translation (e.g. { min: 8 }).
+ */
+
+/**
+ * Validates an email value.
+ *
+ * @param {string} email - Raw email typed by the user.
+ * @returns {ValidationError|null} An error descriptor, or null when valid.
+ */
+const checkEmail = (email) => {
+    const value = typeof email === "string" ? email.trim() : "";
+    if (!value) return { key: "validation.email.required" };
+    if (!EMAIL_PATTERN.test(value)) return { key: "validation.email.invalid" };
+    return null;
+};
+
+/**
+ * Validates login credentials. Only presence and maximum length are checked:
+ * enforcing a minimum here would lock out accounts created under older rules.
+ *
+ * @function validateLogin
+ * @param {object} values - The form state containing email and password.
  * @param {string} values.email - User provided email.
  * @param {string} values.password - User provided password.
- * @returns {Object} An 'errors' object where keys correspond to field names 
- * and values are the error messages. Returns an empty object if valid.
+ * @returns {Object<string, ValidationError>} Errors keyed by field name. Empty object if valid.
  */
 export const validateLogin = (values) => {
-    let errors = {};
+    const errors = {};
 
-    // Email Validation: Presence and Regex format check
-    if (!values.email) {
-        errors.email = "Email is required";
-    } else if (!/\S+@\S+\.\S+/.test(values.email)) {
-        errors.email = "Invalid email format";
-    }
+    const emailError = checkEmail(values.email);
+    if (emailError) errors.email = emailError;
 
-    // Password Validation: Presence and Minimum security length
     if (!values.password) {
-        errors.password = "Password is required";
-    } else if (values.password.length < 6) {
-        errors.password = "Password must be at least 6 characters";
+        errors.password = { key: "validation.password.required" };
+    } else if (values.password.length > PASSWORD_MAX_LENGTH) {
+        errors.password = {
+            key: "validation.password.tooLong",
+            values: { max: PASSWORD_MAX_LENGTH },
+        };
     }
 
     return errors;
 };
 
 /**
- * Validates registration data by extending the login logic.
- * * **Pattern: Function Composition**. This validator reuses 'validateLogin'
- * to maintain consistent rules for shared fields (email/password) across the app.
- * * @function validateRegister
- * @param {Object} values - The form state including name, email, and password.
+ * Validates registration data. Applies the full password policy (8-72 characters).
+ *
+ * @function validateRegister
+ * @param {object} values - The form state including name, email, and password.
  * @param {string} values.name - User's full name.
- * @returns {Object} A combined 'errors' object for all registration fields.
+ * @param {string} values.email - User provided email.
+ * @param {string} values.password - User provided password.
+ * @returns {Object<string, ValidationError>} Combined errors for all registration fields.
  */
 export const validateRegister = (values) => {
-    /** * Initializing errors with shared credential logic.
-     * This ensures that if we change password length rules, 
-     * it updates both Login and Register flows automatically.
-     */
-    let errors = validateLogin(values);
+    const errors = {};
 
-    // Name Validation: Specific to the registration flow
-    if (!values.name) {
-        errors.name = "Full name is required";
+    if (!values.name || !values.name.trim()) {
+        errors.name = { key: "validation.name.required" };
+    }
+
+    const emailError = checkEmail(values.email);
+    if (emailError) errors.email = emailError;
+
+    if (!values.password) {
+        errors.password = { key: "validation.password.required" };
+    } else if (values.password.length < PASSWORD_MIN_LENGTH) {
+        errors.password = {
+            key: "validation.password.tooShort",
+            values: { min: PASSWORD_MIN_LENGTH },
+        };
+    } else if (values.password.length > PASSWORD_MAX_LENGTH) {
+        errors.password = {
+            key: "validation.password.tooLong",
+            values: { max: PASSWORD_MAX_LENGTH },
+        };
     }
 
     return errors;
 };
+
+/**
+ * Resolves validation error descriptors into translated strings.
+ *
+ * @function translateValidationErrors
+ * @param {Object<string, ValidationError>} errors - Output of a validator.
+ * @param {function(string, object=): string} t - i18next translate function.
+ * @returns {Object<string, string>} Errors keyed by field name, with translated messages.
+ */
+export const translateValidationErrors = (errors, t) =>
+    Object.fromEntries(
+        Object.entries(errors).map(([field, { key, values }]) => [
+            field,
+            t(key, values),
+        ])
+    );

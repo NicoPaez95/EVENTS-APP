@@ -28,8 +28,8 @@ import { useTranslation } from "react-i18next";
  *
  * @component
  * @category Features/Events
- * @param {Object} props - Component property payloads.
- * @param {boolean} [props.showHeader=true] - Toggles local header component rendering. Enforces false when hosted by compound accordion containers.
+ * @param {object} props - Component property payloads.
+ * @param {boolean} [props.showHeader] - Toggles local header component rendering. Enforces false when hosted by compound accordion containers.
  * @returns {React.JSX.Element|null} The encapsulated recommendation stack or null if data collections are empty.
  */
 const RecommendedEventsFeature = ({ showHeader = true }) => {
@@ -38,7 +38,7 @@ const RecommendedEventsFeature = ({ showHeader = true }) => {
 
   /**
    * Memoized execution branch preventing expensive computation loops on global catalog mutations.
-   * @type {Array<Object>}
+   * @type {Array<object>}
    */
   const recommended = useMemo(() => {
     return getRecommendedEvents(allEvents, { limit: 3 });
@@ -73,7 +73,7 @@ const RecommendedEventsFeature = ({ showHeader = true }) => {
   );
 };
 
-RecommendedEvents.propTypes = {
+RecommendedEventsFeature.propTypes = {
   showHeader: PropTypes.bool,
 };
 
