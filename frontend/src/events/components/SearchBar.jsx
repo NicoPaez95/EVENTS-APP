@@ -14,20 +14,29 @@ import PrimaryButton from "shared/components/UI/PrimaryButton";
 import PrimaryInput from "shared/components/UI/PrimaryInput";
 
 /**
+ * Shared Tailwind classes for each suggestion button.
+ * Native buttons keep suggestions keyboard-operable (Tab + Enter/Space).
+ * @constant {string}
+ */
+const SUGGESTION_BUTTON_CLASSES =
+  "w-full text-left p-3 hover:bg-primary/10 hover:text-primary-hover focus-visible:bg-primary/10 focus-visible:outline-none cursor-pointer transition-colors text-secondary-description text-sm";
+
+/**
  * SearchBar Presentational Component.
  *
  * Coordinates state extraction hooks with granular user filtering configurations. Drops explicit
  * descriptive typography labels to maximize inline horizontal density on widescreen display viewports.
+ * Autocomplete suggestions are native buttons, so they can be reached and activated with the keyboard.
  *
  * @component
  * @category Components/Events
- * @param {Object} props - Component property payloads.
- * @param {function(Object, boolean): void} props.onSearch - Global submit callback pipeline method.
- * @param {function(string): (Promise<Array<Object>>|Array<Object>)} props.getTitleSuggestions - Title data provider.
+ * @param {object} props - Component property payloads.
+ * @param {function(object, boolean): void} props.onSearch - Global submit callback pipeline method.
+ * @param {function(string): (Promise<Array<object>>|Array<object>)} props.getTitleSuggestions - Title data provider.
  * @param {function(string): (Promise<Array<string>>|Array<string>)} props.getCategorySuggestions - Category data provider.
  * @param {function(string): (Promise<Array<string>>|Array<string>)} props.getLocationSuggestions - Location data provider.
  * @param {React.RefObject<HTMLInputElement>} [props.inputRef] - Externalized DOM reference instance for core focus.
- * @param {Object} props.i18n - Explicit translation contract providing interface labeling.
+ * @param {object} props.i18n - Explicit translation contract providing interface labeling.
  * @returns {React.JSX.Element} An interactive horizontal inline form encapsulating filters and autocomplete anchors.
  */
 const SearchBar = ({
@@ -128,14 +137,23 @@ const SearchBar = ({
           }}
         />
         {activeDropdown === "searchTerm" && suggestions.titles?.length > 0 && (
-          <ul className="absolute z-50 w-full bg-surface border border-secondary-border shadow-xl mt-2 rounded-xl overflow-hidden animate-in fade-in slide-in-from-top-1">
+          <ul
+            role="listbox"
+            aria-label={i18n.placeholder.whatLook}
+            className="absolute z-50 w-full bg-surface border border-secondary-border shadow-xl mt-2 rounded-xl overflow-hidden animate-in fade-in slide-in-from-top-1"
+          >
             {suggestions.titles.map((event) => (
               <li
                 key={event.id}
-                onClick={() => handleSelect("searchTerm", event.title)}
-                className="p-3 hover:bg-primary/10 hover:text-primary-hover cursor-pointer transition-colors text-secondary-description text-sm border-b border-secondary-border last:border-none"
+                className="border-b border-secondary-border last:border-none"
               >
-                {event.title}
+                <button
+                  type="button"
+                  onClick={() => handleSelect("searchTerm", event.title)}
+                  className={SUGGESTION_BUTTON_CLASSES}
+                >
+                  {event.title}
+                </button>
               </li>
             ))}
           </ul>
@@ -156,14 +174,23 @@ const SearchBar = ({
         />
         {activeDropdown === "category" &&
           suggestions.categories?.length > 0 && (
-            <ul className="absolute z-50 w-full bg-surface border border-secondary-border shadow-xl mt-2 rounded-xl overflow-hidden">
+            <ul
+              role="listbox"
+              aria-label={i18n.placeholder.category}
+              className="absolute z-50 w-full bg-surface border border-secondary-border shadow-xl mt-2 rounded-xl overflow-hidden"
+            >
               {suggestions.categories.map((cat) => (
                 <li
                   key={cat}
-                  onClick={() => handleSelect("category", cat)}
-                  className="p-3 hover:bg-primary/10 hover:text-primary-hover cursor-pointer transition-colors text-secondary-description text-sm border-b border-secondary-border last:border-none"
+                  className="border-b border-secondary-border last:border-none"
                 >
-                  {cat}
+                  <button
+                    type="button"
+                    onClick={() => handleSelect("category", cat)}
+                    className={SUGGESTION_BUTTON_CLASSES}
+                  >
+                    {cat}
+                  </button>
                 </li>
               ))}
             </ul>
@@ -183,14 +210,23 @@ const SearchBar = ({
           }}
         />
         {activeDropdown === "location" && suggestions.locations?.length > 0 && (
-          <ul className="absolute z-50 w-full bg-surface border border-secondary-border shadow-xl mt-2 rounded-xl overflow-hidden">
+          <ul
+            role="listbox"
+            aria-label={i18n.placeholder.location}
+            className="absolute z-50 w-full bg-surface border border-secondary-border shadow-xl mt-2 rounded-xl overflow-hidden"
+          >
             {suggestions.locations.map((loc) => (
               <li
                 key={loc}
-                onClick={() => handleSelect("location", loc)}
-                className="p-3 hover:bg-primary/10 hover:text-primary-hover cursor-pointer transition-colors text-secondary-description text-sm border-b border-secondary-border last:border-none"
+                className="border-b border-secondary-border last:border-none"
               >
-                {loc}
+                <button
+                  type="button"
+                  onClick={() => handleSelect("location", loc)}
+                  className={SUGGESTION_BUTTON_CLASSES}
+                >
+                  {loc}
+                </button>
               </li>
             ))}
           </ul>
@@ -201,6 +237,7 @@ const SearchBar = ({
       <div className="min-w-[160px]">
         <PrimaryInput
           type="date"
+          aria-label="Event date"
           value={values.date}
           onChange={(e) => handleSelect("date", e.target.value)}
           className="cursor-pointer text-secondary-description"

@@ -10,11 +10,11 @@
 import { cn } from "../../utils/cn";
 
 /**
- * @typedef {Object} PrimaryInputProps
+ * @typedef {object} PrimaryInputProps
  * @property {string} [label] - Optional descriptive text rendered inside a semantic `<label>` node above the input track.
- * @property {string|boolean} [error] - Validation feedback string containing descriptive error logs. If truthy, shifts the input's visual themes.
+ * @property {string|boolean} [error] - Validation feedback. A string is shown as an error message; a boolean only toggles the error styles.
  * @property {string} [id] - Unique target reference string matching the semantic link bounds between labels and inputs.
- * @property {string} [className=""] - Extra Tailwind utility style tokens passed from container views to customize input metrics.
+ * @property {string} [className] - Extra Tailwind utility style tokens passed from container views to customize input metrics.
  * @property {React.RefObject<HTMLInputElement>} [inputRef] - Programmatic reference instance to grant external access directly into the raw HTML element.
  */
 
@@ -23,6 +23,7 @@ import { cn } from "../../utils/cn";
  *
  * Encapsulates a native input control with a clean utility interface. Inherits all native
  * HTMLInputElement properties while managing structured error highlighting and semantic accessibility anchors.
+ * Accessible name: `label` if present, otherwise an explicit `aria-label`, otherwise the `placeholder`.
  *
  * @component
  * @param {PrimaryInputProps & React.InputHTMLAttributes<HTMLInputElement>} props - Component properties combining atomic extensions and standard HTML elements.
@@ -34,8 +35,15 @@ const PrimaryInput = ({
   id,
   className = "",
   inputRef,
+  "aria-label": ariaLabel,
   ...props
 }) => {
+  const hasErrorMessage = typeof error === "string" && error.length > 0;
+  const errorId = hasErrorMessage && id ? `${id}-error` : undefined;
+
+  // Fallback accessible name: only when there is no visible <label> and no explicit aria-label
+  const accessibleName = ariaLabel ?? (label ? undefined : props.placeholder);
+
   return (
     <div className="space-y-2 w-full text-left">
       {label && (
@@ -47,8 +55,9 @@ const PrimaryInput = ({
         <input
           id={id}
           ref={inputRef}
+          aria-label={accessibleName}
           aria-invalid={!!error}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={errorId}
           className={cn(
             // 1. Base default layout classes applied consistently
             "w-full px-4 py-3 border border-secondary-border rounded-2xl transition-[border-color,box-shadow,background-color,opacity] duration-200 outline-none",
@@ -63,9 +72,9 @@ const PrimaryInput = ({
           {...props}
         />
       </div>
-      {error && (
+      {hasErrorMessage && (
         <p
-          id={`${id}-error`}
+          id={errorId}
           className="text-red-500 text-xs mt-1 font-medium ml-1 animate-in slide-in-from-top-1"
         >
           {error}
