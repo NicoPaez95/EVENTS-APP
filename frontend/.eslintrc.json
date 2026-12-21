@@ -2,7 +2,8 @@
  * ESLint Configuration - The Project's Quality Guardrail
  * -----------------------------------------------------
  * This configuration defines the linting rules to ensure code consistency,
- * catch common React bugs, and strictly enforce JSDoc documentation.
+ * catch common React bugs, enforce accessibility basics, and strictly enforce
+ * JSDoc documentation.
  */
 
 {
@@ -23,15 +24,24 @@
     "ecmaVersion": "latest",
     "sourceType": "module"
   },
-  "plugins": ["react", "jsdoc"],
+  "plugins": ["react", "jsdoc", "jsx-a11y"],
   "rules": {
-    /** * React Rules 
+    /** * React Rules
      * ------------
      * 'react-in-jsx-scope': off -> React 17+ doesn't require importing React in every file.
      * 'prop-types': off -> We delegate validation to JSDoc for better DX.
+     * 'button-has-type': warn -> Every <button> must declare type="button|submit|reset".
      */
     "react/react-in-jsx-scope": "off",
     "react/prop-types": "off",
+    "react/button-has-type": "warn",
+
+    /** * Accessibility Rules (jsx-a11y)
+     * ------------------------------
+     * Flag clickable non-native elements that are not keyboard-operable.
+     */
+    "jsx-a11y/click-events-have-key-events": "warn",
+    "jsx-a11y/no-static-element-interactions": "warn",
 
     /** * JSDoc Enforcement
      * -----------------
@@ -40,16 +50,25 @@
     "jsdoc/require-description": "warn",
     "jsdoc/check-indentation": "warn",
     "jsdoc/require-param-description": "warn",
-    
+
     /**
      * Fix for [jsdoc/no-undefined-types]:
      * We explicitly allow React-specific types that are global in our project.
      */
-    "jsdoc/no-undefined-types": ["error", { 
-      "definedTypes": ["React", "JSX", "ReactNode", "MouseEvent", "ReactElement"] 
-    }],
+    "jsdoc/no-undefined-types": [
+      "error",
+      {
+        "definedTypes": [
+          "React",
+          "JSX",
+          "ReactNode",
+          "MouseEvent",
+          "ReactElement"
+        ]
+      }
+    ],
 
-    /** * Code Hygiene 
+    /** * Code Hygiene
      * ------------
      */
     "no-unused-vars": "warn",
