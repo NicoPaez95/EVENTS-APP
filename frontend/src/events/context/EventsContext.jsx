@@ -25,13 +25,13 @@ import { useTranslation } from "react-i18next";
 import { localizeEvents } from "../utils/eventTransformers";
 
 /**
- * @typedef {Object} EventVenueEntity
+ * @typedef {object} EventVenueEntity
  * @property {string} name - Explicit architectural name of the venue location.
  * @property {string} city - Urban municipality geographical boundary.
  */
 
 /**
- * @typedef {Object} ContextEventSchema
+ * @typedef {object} ContextEventSchema
  * @property {string|number} id - Unique operational domain identification token.
  * @property {string} title - Explicit display name of the experience.
  * @property {string} category - Classification taxonomy label.
@@ -43,19 +43,19 @@ import { localizeEvents } from "../utils/eventTransformers";
  */
 
 /**
- * @typedef {Object} SuggestionEngineProviders
+ * @typedef {object} SuggestionEngineProviders
  * @property {function(string): string[]} getTitle - Resolves unique collection arrays matching active title sequences.
  * @property {function(string): string[]} getCategory - Resolves target classification arrays matching filter query structures.
  * @property {function(string): string[]} getLocation - Resolves geographic text segments matching physical location strings.
  */
 
 /**
- * @typedef {Object} EventsContextValue
+ * @typedef {object} EventsContextValue
  * @property {ContextEventSchema[]} events - Dynamic filtered sub-collection feeding active presentational grids.
  * @property {ContextEventSchema[]} allEvents - Persistent unmutated master repository cache serving as structural anchor.
- * @property {boolean} loading - Global structural infrastructure operational state indicator flag.
+ * @property {boolean} loading - True only while the catalog is being fetched from the server.
  * @property {string|null} error - Explicit network infrastructure anomaly message tracking.
- * @property {function(Object, boolean=): void} handleSearch - Search orchestrator managing calculation updates on view layers.
+ * @property {function(object, boolean=): void} handleSearch - Synchronous in-memory filter over the master catalog.
  * @property {function(string): void} handleCategorySelect - High-level quick filter bridge attaching visual UX scroll enhancements.
  * @property {function(): void} clearFilters - Flushes current view models to restore baseline operational arrays.
  * @property {SuggestionEngineProviders} suggestions - Decoupled lookup functions powering active autocomplete inputs.
@@ -74,7 +74,7 @@ export const EventsContext = createContext();
  * Prevents downstream re-renders across consumers by strictly controlling value compound identities.
  *
  * @component
- * @param {Object} props - Structural component property parameters.
+ * @param {object} props - Structural component property parameters.
  * @param {React.ReactNode} props.children - Subtree components granted global context parsing capabilities.
  * @returns {JSX.Element} The decorated Context Provider encapsulation wrapper.
  */
@@ -88,38 +88,43 @@ export const EventsProvider = ({ children }) => {
 
   /**
    * Effect: Initial Data Bootstrap.
-   * Pulls data from remote servers on initialization to synchronize current internal master collections.
+   * Pulls data from the server once and ignores the result if the provider unmounted meanwhile.
    */
   useEffect(() => {
+    let isActive = true;
+
     const loadInitialData = async () => {
       setLoading(true);
       setError(null);
       try {
         const eventsData = await fetchEventsService();
+        if (!isActive) return;
         setAllEvents(eventsData);
         setFilteredEvents(eventsData);
       } catch (err) {
+        if (!isActive) return;
         setError(err.message || "Failed to sync events from the server.");
       } finally {
-        setLoading(false);
+        if (isActive) setLoading(false);
       }
     };
 
     loadInitialData();
+
+    return () => {
+      isActive = false;
+    };
   }, []);
 
   /**
-   * Processes updated query parameters over unmutated collection matrices.
-   * Updates state view layers upon completing heavy functional evaluations.
+   * Filters the master catalog in memory. The operation is synchronous,
+   * so no loading state is toggled.
    *
    * @function handleSearch
    */
   const handleSearch = useCallback(
     (filters, isStrict = false) => {
-      setLoading(true);
-      const results = filterEvents(allEvents, filters, isStrict);
-      setFilteredEvents(results);
-      setLoading(false);
+      setFilteredEvents(filterEvents(allEvents, filters, isStrict));
     },
     [allEvents]
   );
@@ -135,7 +140,7 @@ export const EventsProvider = ({ children }) => {
 
   /**
    * Quick-filters current listing collections using explicit category taxonomies.
-   * Controls horizontal window alignments to reposition displays smoothly over layout content.
+   * Controls window alignment to reposition the display smoothly over layout content.
    *
    * @function handleCategorySelect
    */
@@ -152,7 +157,6 @@ export const EventsProvider = ({ children }) => {
 
   /**
    * Memoizes the complete master event collection localized into the currently active language.
-   * Derives structural values dynamically whenever the baseline catalog or locale changes.
    */
   const localizedAllEvents = useMemo(
     () => localizeEvents(allEvents, i18n.language),
@@ -161,7 +165,6 @@ export const EventsProvider = ({ children }) => {
 
   /**
    * Memoizes the active presentational query matrices mapped into the target language.
-   * Ensures UI-bound filtered sub-collections mirror global internationalization states.
    */
   const localizedFilteredEvents = useMemo(
     () => localizeEvents(filteredEvents, i18n.language),
@@ -170,7 +173,6 @@ export const EventsProvider = ({ children }) => {
 
   /**
    * Memoized execution engines feeding autocomplete suggestion systems.
-   * Preserves structural scope by reading records directly from active master state caches.
    */
   const suggestionProviders = useMemo(
     () => ({
