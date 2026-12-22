@@ -12,9 +12,9 @@ import { QRCodeCanvas } from "qrcode.react";
 import PrimaryButton from "shared/components/UI/PrimaryButton";
 
 /**
- * @typedef {Object} TicketData
- * @property {string} qrValue - The encoded transactional hash token string used to generate the QR code.
- * @property {string} ticketId - Unique alphanumeric structural identifier matching the database entry.
+ * @typedef {object} TicketData
+ * @property {string} qrValue - The encoded value used to generate the QR code.
+ * @property {string} ticketId - Unique alphanumeric identifier of the reservation.
  */
 
 /**
@@ -25,17 +25,17 @@ import PrimaryButton from "shared/components/UI/PrimaryButton";
  *
  * @component
  * @category Components/Events/Checkout
- * @param {Object} props - Component properties.
- * @param {Object} props.event - Localized single-language view model event instance.
+ * @param {object} props - Component properties.
+ * @param {object} props.event - Localized single-language view model event instance.
  * @param {string} props.event.title - Already resolved single-language display title.
- * @param {TicketData} props.ticketData - Structural state data capturing finalized purchase confirmations.
- * @param {Function} props.onClose - State machine dispatcher interceptor flushing filters and resetting workflow stages.
- * @param {Object} props.i18n - Explicit translation dictionary slice for visual UI labels.
+ * @param {TicketData} props.ticketData - Finalized purchase confirmation data.
+ * @param {Function} props.onClose - Callback that closes the checkout flow.
+ * @param {object} props.i18n - Explicit translation dictionary slice for visual UI labels.
  * @param {string} props.i18n.purchaseSuccessful - Success header announcement status text.
- * @param {string} props.i18n.entryFor - Introductory phrasing segment for the event descriptor title wrapper.
- * @param {string} props.i18n.isready - Concluding baseline structural string specifying item clearance instructions.
- * @param {string} props.i18n.finish - Submittal action text rendered inside the completion pipeline button.
- * @returns {React.JSX.Element|null} A stationary presentational visualization layer or null if security bounds are breached.
+ * @param {string} props.i18n.entryFor - Introductory phrasing segment for the event title.
+ * @param {string} props.i18n.isready - Concluding string specifying item clearance instructions.
+ * @param {string} props.i18n.finish - Text rendered inside the completion button.
+ * @returns {React.JSX.Element|null} A stationary presentational layer or null when data is missing.
  */
 const SuccessStep = ({ event, ticketData, onClose, i18n }) => {
   /**
@@ -47,7 +47,7 @@ const SuccessStep = ({ event, ticketData, onClose, i18n }) => {
   return (
     <div className="flex flex-col items-center animate-in zoom-in duration-500">
       {/* Success Badge */}
-      <div className="w-16 h-16 bg-danger-light rounded-full flex items-center justify-center mb-4">
+      <div className="w-16 h-16 bg-success/10 rounded-full flex items-center justify-center mb-4">
         <span className="text-3xl" role="img" aria-label="success-check">
           ✅
         </span>
@@ -105,11 +105,6 @@ SuccessStep.propTypes = {
     isready: PropTypes.string.isRequired,
     finish: PropTypes.string.isRequired,
   }).isRequired,
-};
-
-SuccessStep.defaultProps = {
-  event: null,
-  ticketData: null,
 };
 
 export default SuccessStep;
