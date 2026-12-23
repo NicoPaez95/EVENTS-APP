@@ -76,10 +76,19 @@
             "securityCode": "Código de Seguridad",
             "demoHint": "Demo",
             "demoHintUSe": "Usar",
-            "codeToSuceed": "para procesar con éxito.",
             "paymentError": "Error de Pago",
             "backButton": "Volver",
-            "payButton": "Pagar"
+            "codeToSuceed": "como los primeros 4 dígitos del número de tarjeta para que el pago sea exitoso (con una fecha de vencimiento futura y cualquier CVC de 3 dígitos). Cualquier otra tarjeta es rechazada.",
+            "payButton": "Pagar",
+            "cardNumber": "Número de tarjeta",
+            "expiryPlaceholder": "MM/AA",
+            "cvc": "CVC",
+            "errors": {
+                "invalidCard": "Ingresa los 16 dígitos del número de tarjeta.",
+                "invalidExpiry": "Ingresa una fecha de vencimiento válida que no haya pasado (MM/AA).",
+                "invalidCvv": "Ingresa el código de seguridad de 3 dígitos.",
+                "declined": "La tarjeta fue rechazada. Revisa los datos e inténtalo de nuevo."
+            }
         },
         "successStep": {
             "purchaseSuccessful": "¡Compra Exitosa!",

@@ -2,12 +2,13 @@
  * @file PaymentStep.jsx
  * @description Presentational step component for the billing stage. Dispatches key/value pairs
  * to the parent orchestrator mutation boundaries to guarantee fluid reactive typing.
- * Integrates masking and token limitation utilities to boost financial UX workflows.
+ * Integrates masking utilities and a live card preview (digit-by-digit fill, active field
+ * highlight, brand detection and a 3D flip to the security code side).
  * @module components/events/Checkout/PaymentStep
  * @author Nico Paez
  */
 
-import React from "react";
+import React, { useState } from "react";
 import PropTypes from "prop-types";
 import PrimaryButton from "shared/components/UI/PrimaryButton";
 import PrimaryInput from "shared/components/UI/PrimaryInput";
@@ -19,38 +20,127 @@ import {
 } from "../../../shared/utils/paymentFormatter";
 
 /**
+ * Number of digits shown on the card preview.
+ * @constant {number}
+ */
+const CARD_LENGTH = 16;
+
+/**
+ * Digits per visual group on the card.
+ * @constant {number}
+ */
+const GROUP_SIZE = 4;
+
+/**
+ * Inline 3D styles (plain Tailwind 3 has no backface/preserve-3d utilities).
+ * @constant {object}
+ */
+const FACE_STYLE = {
+  backfaceVisibility: "hidden",
+  WebkitBackfaceVisibility: "hidden",
+};
+
+/**
+ * Highlight applied to the card area that matches the input being edited.
+ * @constant {string}
+ */
+const ACTIVE_AREA_CLASSES = "ring-2 ring-inverse/70 bg-inverse/10";
+
+/**
+ * Detects the card brand from its first digits.
+ *
+ * @param {string} digits - Card number digits only.
+ * @returns {string} "VISA", "MASTERCARD" or an empty string when unknown.
+ */
+const detectBrand = (digits) => {
+  if (digits.startsWith("4")) return "VISA";
+  if (/^5[1-5]/.test(digits) || /^2[2-7]/.test(digits)) return "MASTERCARD";
+  return "";
+};
+
+/**
+ * CardNumberDisplay: shows the 16 card slots in groups of four.
+ * Empty slots show a bullet; each newly typed digit animates in.
+ *
+ * @param {object} props - Component properties.
+ * @param {string} props.digits - Card number digits only.
+ * @returns {React.JSX.Element} The card number row.
+ */
+const CardNumberDisplay = ({ digits }) => {
+  const groups = Array.from(
+    { length: CARD_LENGTH / GROUP_SIZE },
+    (_, groupIndex) =>
+      Array.from({ length: GROUP_SIZE }, (__, slotIndex) => {
+        const index = groupIndex * GROUP_SIZE + slotIndex;
+        return { index, digit: digits[index] || null };
+      })
+  );
+
+  return (
+    <div className="flex justify-center gap-4 text-xl font-mono text-inverse">
+      {groups.map((group) => (
+        <span key={group[0].index} className="flex gap-0.5">
+          {group.map(({ index, digit }) =>
+            digit ? (
+              // key includes the digit so the entrance animation replays on every change
+              <span
+                key={`${index}-${digit}`}
+                className="inline-block animate-in zoom-in-50 fade-in duration-200"
+              >
+                {digit}
+              </span>
+            ) : (
+              <span key={`${index}-empty`} className="inline-block opacity-50">
+                •
+              </span>
+            )
+          )}
+        </span>
+      ))}
+    </div>
+  );
+};
+
+CardNumberDisplay.propTypes = {
+  digits: PropTypes.string.isRequired,
+};
+
+/**
  * PaymentStep Presentational Component.
  *
- * Renders a high-fidelity checkout form segment including a CSS-driven 3D card layout.
- * Listens to active element focus shifts to flip the card mesh toward its security perspective code view.
+ * Renders a checkout form segment including a CSS-driven 3D card preview that reacts to typing.
+ * The card flips toward its security code side when the CVC input is focused.
  * The total on the pay button follows the active app language through the shared currency hook.
  *
  * @component
  * @category Components/Events/Checkout
- * @param {Object} props - Component properties.
- * @param {Object} props.paymentData - Structured domain values capturing active user billing records.
- * @param {string} props.paymentData.cardNumber - Numerical sequence token representation string for the credit card.
- * @param {string} props.paymentData.expiry - Structured date shorthand notation string representing target expiration bounds ("MM/YY").
- * @param {string} props.paymentData.cvv - Card verification value security cipher token.
- * @param {number} props.totalAmount - Aggregated numeric value of invoice parameters translated to final checkout cost.
- * @param {Function} props.onUpdate - Callback dispatch function triggered when editing field entities. Expects field name and raw string payload.
- * @param {Function} props.onNext - Pipeline control navigation callback targeting sequential step execution flow.
- * @param {Function} props.onPrev - Pipeline control navigation callback targeting historical step backflow.
- * @param {string|null} props.error - Localized descriptive message reporting upstream transaction execution errors.
- * @param {boolean} props.isFlipped - Interactive layout state toggle identifying if the 3D card wrapper mesh exposes its backface.
- * @param {Function} props.setIsFlipped - Mutation dispatch callback handler dedicated to altering the spatial flip animation boundary states.
- * @param {Object} props.i18n - Explicit translation dictionary slice for visual UI labels.
- * @param {string} props.i18n.cardHolder - Cardholder title placeholder descriptor.
- * @param {string} props.i18n.demoUser - Static simulation fallback username label.
- * @param {string} props.i18n.expires - Expiration date title string marker.
- * @param {string} props.i18n.securityCode - Security cipher CVV text marker.
- * @param {string} props.i18n.demoHint - Explanatory warning badge string token header.
- * @param {string} props.i18n.demoHintUSe - Directive operation instruction text node.
- * @param {string} props.i18n.codeToSuceed - Instructional trailing text layout constraint.
- * @param {string} props.i18n.paymentError - Error panel title text designation indicator.
- * @param {string} props.i18n.backButton - Navigation funnel reversal trigger text.
- * @param {string} props.i18n.payButton - Transaction confirmation execution submit payload text.
- * @returns {React.JSX.Element} An interactive payment form accompanied by a dynamic card mesh visualization layer.
+ * @param {object} props - Component properties.
+ * @param {object} props.paymentData - Structured domain values capturing active user billing records.
+ * @param {string} props.paymentData.cardNumber - Formatted card number ("4242 4242 ...").
+ * @param {string} props.paymentData.expiry - Expiry date shorthand ("MM/YY").
+ * @param {string} props.paymentData.cvv - Card verification value.
+ * @param {number} props.totalAmount - Aggregated numeric value translated to final checkout cost.
+ * @param {Function} props.onUpdate - Callback triggered when editing fields. Expects field name and value.
+ * @param {Function} props.onNext - Callback that submits the payment.
+ * @param {Function} props.onPrev - Callback that goes back one step.
+ * @param {string|null} props.error - Localized message describing a validation or payment error.
+ * @param {boolean} props.isFlipped - Whether the card shows its back side.
+ * @param {Function} props.setIsFlipped - Setter for the flip state.
+ * @param {object} props.i18n - Explicit translation dictionary slice for visual UI labels.
+ * @param {string} props.i18n.cardHolder - Cardholder label.
+ * @param {string} props.i18n.demoUser - Static demo cardholder name.
+ * @param {string} props.i18n.expires - Expiration date label.
+ * @param {string} props.i18n.securityCode - Security code label.
+ * @param {string} props.i18n.demoHint - Demo badge header.
+ * @param {string} props.i18n.demoHintUSe - Instruction lead-in.
+ * @param {string} props.i18n.codeToSuceed - Instruction describing how the demo payment succeeds.
+ * @param {string} props.i18n.paymentError - Error panel title.
+ * @param {string} props.i18n.backButton - Back button text.
+ * @param {string} props.i18n.payButton - Pay button text.
+ * @param {string} props.i18n.cardNumber - Card number input placeholder and accessible name.
+ * @param {string} props.i18n.expiryPlaceholder - Expiry input placeholder and accessible name.
+ * @param {string} props.i18n.cvc - Security code input placeholder and accessible name.
+ * @returns {React.JSX.Element} An interactive payment form accompanied by a live card preview.
  */
 const PaymentStep = ({
   paymentData,
@@ -65,26 +155,50 @@ const PaymentStep = ({
 }) => {
   const formatPrice = useCurrencyFormatter();
 
+  /** Input currently being edited ("cardNumber" | "expiry" | "cvv" | null). */
+  const [activeField, setActiveField] = useState(null);
+
+  const digits = paymentData.cardNumber.replace(/\D/g, "");
+  const brand = detectBrand(digits);
+
   return (
     <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-      {/* 1. VISUAL CARD ANIMATION (3D FLIP) */}
-      <div className="perspective-1000 w-full h-44 mb-8">
+      {/* 1. VISUAL CARD PREVIEW (decorative: the inputs below carry the data) */}
+      <div
+        className="w-full h-44 mb-8"
+        style={{ perspective: "1000px" }}
+        aria-hidden="true"
+      >
         <div
-          className={`relative w-full h-full transition-all duration-700 preserve-3d ${
-            isFlipped ? "rotate-y-180" : ""
-          }`}
+          className="relative w-full h-full transition-transform duration-700 ease-in-out motion-reduce:transition-none"
+          style={{
+            transformStyle: "preserve-3d",
+            transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
+          }}
         >
           {/* FRONT SIDE */}
-          <div className="absolute inset-0 w-full h-full backface-hidden bg-gradient-to-br from-primary-hover to-primary rounded-2xl p-6 text-inverse shadow-2xl flex flex-col justify-between border border-inverse/10">
+          <div
+            className="absolute inset-0 w-full h-full bg-gradient-to-br from-primary-hover to-primary rounded-2xl p-6 text-inverse shadow-2xl flex flex-col justify-between border border-inverse/10"
+            style={FACE_STYLE}
+          >
             <div className="flex justify-between items-start">
               <div className="w-10 h-7 bg-amber-400/20 rounded border border-amber-400/40" />
-              <span className="font-bold italic text-secondary-muted">
-                VISA
+              <span
+                key={brand}
+                className="font-bold italic text-secondary-muted animate-in fade-in duration-300"
+              >
+                {brand || "CARD"}
               </span>
             </div>
-            <p className="text-xl font-mono tracking-[0.25em] text-center text-inverse">
-              {paymentData.cardNumber || "•••• •••• •••• ••••"}
-            </p>
+
+            <div
+              className={`rounded-md px-2 py-1 transition-all duration-200 ${
+                activeField === "cardNumber" ? ACTIVE_AREA_CLASSES : ""
+              }`}
+            >
+              <CardNumberDisplay digits={digits} />
+            </div>
+
             <div className="flex justify-between items-end">
               <div>
                 <p className="text-[9px] uppercase text-secondary-muted mb-0.5">
@@ -94,25 +208,36 @@ const PaymentStep = ({
                   {i18n.demoUser}
                 </p>
               </div>
-              <div className="text-right">
+              <div
+                className={`text-right rounded-md px-2 py-1 transition-all duration-200 ${
+                  activeField === "expiry" ? ACTIVE_AREA_CLASSES : ""
+                }`}
+              >
                 <p className="text-[9px] uppercase text-secondary-muted mb-0.5">
                   {i18n.expires}
                 </p>
                 <p className="text-sm font-mono text-inverse">
-                  {paymentData.expiry || "MM/YY"}
+                  {paymentData.expiry || i18n.expiryPlaceholder}
                 </p>
               </div>
             </div>
           </div>
 
           {/* BACK SIDE */}
-          <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-primary rounded-2xl py-6 text-inverse shadow-2xl flex flex-col border border-inverse/10">
+          <div
+            className="absolute inset-0 w-full h-full bg-primary rounded-2xl py-6 text-inverse shadow-2xl flex flex-col border border-inverse/10"
+            style={{ ...FACE_STYLE, transform: "rotateY(180deg)" }}
+          >
             <div className="w-full h-10 bg-primary-hover mb-4" />
             <div className="px-6">
               <p className="text-[8px] text-right text-secondary-muted uppercase mb-1">
                 {i18n.securityCode}
               </p>
-              <div className="bg-secondary-light h-9 rounded flex items-center justify-end px-4 border border-secondary-border">
+              <div
+                className={`bg-secondary-light h-9 rounded flex items-center justify-end px-4 border border-secondary-border transition-all duration-200 ${
+                  activeField === "cvv" ? "ring-2 ring-accent" : ""
+                }`}
+              >
                 <span className="text-primary font-mono font-bold italic tracking-widest">
                   {paymentData.cvv || "•••"}
                 </span>
@@ -125,16 +250,21 @@ const PaymentStep = ({
       {/* 2. DEMO HINT & ERROR ALERT */}
       <div className="space-y-4 mb-6">
         <div className="p-3 bg-accent-muted border border-secondary-border rounded-xl flex items-center gap-3">
-          <span className="text-lg">ℹ️</span>
+          <span className="text-lg" aria-hidden="true">
+            ℹ️
+          </span>
           <p className="text-[11px] text-accent leading-tight">
             <strong>{i18n.demoHint}:</strong> {i18n.demoHintUSe}{" "}
-            <code className="font-bold bg-secondary-light px-1">4242</code>
+            <code className="font-bold bg-secondary-light px-1">4242</code>{" "}
             {i18n.codeToSuceed}
           </p>
         </div>
 
         {error && (
-          <div className="p-3 bg-danger-light border-l-4 border-danger text-danger text-xs rounded-r-lg animate-in shake-x duration-300">
+          <div
+            role="alert"
+            className="p-3 bg-danger-light border-l-4 border-danger text-danger text-xs rounded-r-lg animate-in fade-in slide-in-from-top-1 duration-300"
+          >
             <p className="font-bold">{i18n.paymentError}</p>
             <p>{error}</p>
           </div>
@@ -144,9 +274,15 @@ const PaymentStep = ({
       {/* 3. INPUTS FORM WITH LIVE SANITIZATION HANDLERS */}
       <div className="space-y-4">
         <PrimaryInput
-          placeholder="Card Number"
+          placeholder={i18n.cardNumber}
           value={paymentData.cardNumber}
-          onFocus={() => setIsFlipped(false)}
+          inputMode="numeric"
+          autoComplete="cc-number"
+          onFocus={() => {
+            setIsFlipped(false);
+            setActiveField("cardNumber");
+          }}
+          onBlur={() => setActiveField(null)}
           onChange={(e) =>
             onUpdate("cardNumber", formatCardNumber(e.target.value))
           }
@@ -155,17 +291,32 @@ const PaymentStep = ({
 
         <div className="grid grid-cols-2 gap-4">
           <PrimaryInput
-            placeholder="MM/YY"
+            placeholder={i18n.expiryPlaceholder}
             value={paymentData.expiry}
-            onFocus={() => setIsFlipped(false)}
+            inputMode="numeric"
+            autoComplete="cc-exp"
+            onFocus={() => {
+              setIsFlipped(false);
+              setActiveField("expiry");
+            }}
+            onBlur={() => setActiveField(null)}
             onChange={(e) =>
               onUpdate("expiry", formatExpiryDate(e.target.value))
             }
           />
           <PrimaryInput
-            placeholder="CVC"
+            placeholder={i18n.cvc}
             value={paymentData.cvv}
-            onFocus={() => setIsFlipped(true)}
+            inputMode="numeric"
+            autoComplete="cc-csc"
+            onFocus={() => {
+              setIsFlipped(true);
+              setActiveField("cvv");
+            }}
+            onBlur={() => {
+              setIsFlipped(false);
+              setActiveField(null);
+            }}
             onChange={(e) => onUpdate("cvv", formatCVC(e.target.value))}
           />
         </div>
@@ -212,6 +363,9 @@ PaymentStep.propTypes = {
     paymentError: PropTypes.string.isRequired,
     backButton: PropTypes.string.isRequired,
     payButton: PropTypes.string.isRequired,
+    cardNumber: PropTypes.string.isRequired,
+    expiryPlaceholder: PropTypes.string.isRequired,
+    cvc: PropTypes.string.isRequired,
   }).isRequired,
 };
 

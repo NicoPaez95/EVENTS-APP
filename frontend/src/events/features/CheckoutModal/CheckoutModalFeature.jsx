@@ -102,6 +102,9 @@ const CheckoutModalFeature = ({ isOpen, onClose, event }) => {
         paymentError: t("CheckoutModal.paymentStep.paymentError"),
         backButton: t("CheckoutModal.paymentStep.backButton"),
         payButton: t("CheckoutModal.paymentStep.payButton"),
+        cardNumber: t("CheckoutModal.paymentStep.cardNumber"),
+        expiryPlaceholder: t("CheckoutModal.paymentStep.expiryPlaceholder"),
+        cvc: t("CheckoutModal.paymentStep.cvc"),
       },
       successStep: {
         purchaseSuccessful: t("CheckoutModal.successStep.purchaseSuccessful"),
@@ -129,7 +132,9 @@ const CheckoutModalFeature = ({ isOpen, onClose, event }) => {
         quantity: checkout.quantity,
         totalAmount: checkout.totalAmount,
         paymentData: checkout.paymentData,
-        error: checkout.error,
+        error: checkout.error
+          ? t(`CheckoutModal.paymentStep.errors.${checkout.error}`)
+          : null,
         isFlipped: checkout.isFlipped,
         ticketData: checkout.ticketData,
         handleQuantity: checkout.handleQuantity,

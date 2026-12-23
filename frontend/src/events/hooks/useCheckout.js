@@ -1,6 +1,8 @@
 /**
  * @file useCheckout.js
  * @description Custom hook managing the checkout wizard steps and the simulated payment processing.
+ * The "gateway" is a demo: only cards starting with 4242 are approved.
+ * Card data never leaves the browser (it lives in React state only).
  * @module events/hooks/useCheckout
  * @author Nico Paez
  */
@@ -18,6 +20,24 @@ const PROCESSING_DELAY_MS = 2000;
  * @constant {string}
  */
 const DEMO_QR_VALUE = "https://github.com/nicopaez";
+
+/**
+ * Cards whose number starts with this prefix are approved by the demo gateway.
+ * @constant {string}
+ */
+const APPROVED_CARD_PREFIX = "4242";
+
+/**
+ * Required card number length.
+ * @constant {number}
+ */
+const CARD_NUMBER_LENGTH = 16;
+
+/**
+ * Required security code length.
+ * @constant {number}
+ */
+const CVV_LENGTH = 3;
 
 /**
  * Blank payment form state.
@@ -42,6 +62,10 @@ const EMPTY_PAYMENT_DATA = {
  * @typedef {object} TicketData
  * @property {string} ticketId - Reservation identifier shown on the ticket.
  * @property {string} qrValue - Value encoded in the ticket QR code.
+ */
+
+/**
+ * @typedef {"invalidCard"|"invalidExpiry"|"invalidCvv"|"declined"} PaymentErrorCode
  */
 
 /**
@@ -77,6 +101,40 @@ const getSafePrice = (item) => {
 };
 
 /**
+ * Checks that an "MM/YY" expiry date is well formed and has not passed.
+ * A card is valid through the last day of its expiry month.
+ *
+ * @param {string} expiry - Expiry value as typed ("MM/YY").
+ * @param {Date} [now] - Reference date (defaults to today).
+ * @returns {boolean} True when the expiry date is valid and still in the future.
+ */
+const isValidExpiry = (expiry, now = new Date()) => {
+  const match = /^(\d{2})\/(\d{2})$/.exec(expiry);
+  if (!match) return false;
+
+  const month = Number(match[1]);
+  const year = 2000 + Number(match[2]);
+  if (month < 1 || month > 12) return false;
+
+  // First day of the month after expiry: the card is still valid until then
+  return new Date(year, month, 1) > now;
+};
+
+/**
+ * Validates the payment form before contacting the (simulated) gateway.
+ *
+ * @param {object} paymentData - Current payment form values.
+ * @returns {PaymentErrorCode|null} The first validation problem found, or null when valid.
+ */
+const validatePaymentData = ({ cardNumber, expiry, cvv }) => {
+  const digits = cardNumber.replace(/\D/g, "");
+  if (digits.length !== CARD_NUMBER_LENGTH) return "invalidCard";
+  if (!isValidExpiry(expiry)) return "invalidExpiry";
+  if (cvv.length !== CVV_LENGTH) return "invalidCvv";
+  return null;
+};
+
+/**
  * Builds the mock ticket returned after a successful simulated payment.
  *
  * @returns {TicketData} Ticket identifier and QR value.
@@ -92,7 +150,7 @@ const generateTicketData = () => ({
  * The pending processing timer is cancelled on reset and on unmount.
  *
  * @param {CheckoutItem|CheckoutItem[]} [inputItems] - Single event item or array of items being purchased.
- * @returns {object} The checkout state, total amount, and step handlers.
+ * @returns {object} The checkout state, total amount, and step handlers. `error` is a PaymentErrorCode or null.
  */
 export const useCheckout = (inputItems) => {
   // 1. Defensive normalization: always operate on a structural array
@@ -152,12 +210,13 @@ export const useCheckout = (inputItems) => {
   }, []);
 
   /**
-   * Updates a single payment field.
+   * Updates a single payment field and clears any previous payment error.
    * @param {string} field - Field identifier token.
    * @param {string} value - User raw input payload.
    * @returns {void}
    */
   const updatePaymentData = useCallback((field, value) => {
+    setError(null);
     setPaymentData((prev) => ({ ...prev, [field]: value }));
   }, []);
 
@@ -174,11 +233,23 @@ export const useCheckout = (inputItems) => {
   const prevStep = useCallback(() => setCurrentStep((prev) => prev - 1), []);
 
   /**
-   * Starts the simulated payment authorization. Ignored while a payment is already in flight.
+   * Validates the form and starts the simulated payment authorization.
+   * Invalid data is reported immediately; valid data goes through the processing step and
+   * is approved only for cards starting with the demo prefix. Ignored while a payment is in flight.
    * @returns {void}
    */
   const handlePaymentSubmit = useCallback(() => {
     if (timerRef.current) return;
+
+    const validationError = validatePaymentData(paymentData);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    const isApproved = paymentData.cardNumber
+      .replace(/\D/g, "")
+      .startsWith(APPROVED_CARD_PREFIX);
 
     setError(null);
     setCurrentStep(3); // Processing loader step
@@ -186,11 +257,18 @@ export const useCheckout = (inputItems) => {
 
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
-      setTicketData(generateTicketData());
-      setCurrentStep(4); // Success screen
       setIsProcessing(false);
+      setIsFlipped(false);
+
+      if (isApproved) {
+        setTicketData(generateTicketData());
+        setCurrentStep(4); // Success screen
+      } else {
+        setError("declined");
+        setCurrentStep(2); // Back to the payment form so the user can retry
+      }
     }, PROCESSING_DELAY_MS);
-  }, []);
+  }, [paymentData]);
 
   /**
    * Resets the whole wizard to its baseline and cancels any pending payment timer.

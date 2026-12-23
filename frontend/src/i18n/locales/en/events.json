@@ -76,10 +76,19 @@
             "securityCode": "Security Code",
             "demoHint": "Demo",
             "demoHintUSe": "Use",
-            "codeToSuceed": "to succeed.",
             "paymentError": "Payment Error",
             "backButton": "Back",
-            "payButton": "Pay"
+            "codeToSuceed": "as the first 4 digits of the card number to succeed (with a future expiry date and any 3-digit CVC). Any other card is declined.",
+            "payButton": "Pay",
+            "cardNumber": "Card Number",
+            "expiryPlaceholder": "MM/YY",
+            "cvc": "CVC",
+            "errors": {
+                "invalidCard": "Enter the 16 digits of your card number.",
+                "invalidExpiry": "Enter a valid expiry date that has not passed (MM/YY).",
+                "invalidCvv": "Enter the 3-digit security code.",
+                "declined": "The card was declined. Check the card details and try again."
+            }
         },
         "successStep": {
             "purchaseSuccessful": "Purchase Successful!",
