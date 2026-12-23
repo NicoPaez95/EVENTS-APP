@@ -296,6 +296,8 @@
         "registerFailed": "No se pudo crear tu cuenta en este momento. Por favor, inténtalo más tarde.",
         "invalidCredentials": "Credenciales no válidas. Por favor, revisa tu correo y contraseña.",
         "serverError": "El servidor no está disponible temporalmente. Por favor, inténtalo de nuevo más tarde.",
-        "unknown": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo."
+        "unknown": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo.",
+        "tooManyRequests": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
+        "network": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo."
     }
 }

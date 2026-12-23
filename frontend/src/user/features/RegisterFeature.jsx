@@ -84,7 +84,7 @@ const RegisterFeature = () => {
       console.error("[RegisterFeature Error]:", error.message);
 
       // Map the raw server string to an i18n key path and resolve its translation
-      const errorKey = mapBackendErrorToKey(error.message);
+      const errorKey = mapBackendErrorToKey(error);
       setServerError(t(errorKey));
     } finally {
       setIsLoading(false);

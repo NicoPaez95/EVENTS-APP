@@ -99,7 +99,7 @@ const LoginFeature = () => {
       console.error("[LoginFeature Error]:", err.message);
 
       // 5. Localization Mapping: Resolves the server-side raw error message into an i18n key path
-      const errorKey = mapBackendErrorToKey(err.message);
+      const errorKey = mapBackendErrorToKey(err);
 
       // 6. Error Feedback: Provides contextual and translated information to the user
       showToast(t(errorKey), "error");

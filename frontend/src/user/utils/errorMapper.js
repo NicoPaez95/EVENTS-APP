@@ -1,13 +1,25 @@
 /**
- * Maps backend error messages to frontend i18n translation keys.
+ * @file errorMapper.js
+ * @description Maps API errors to frontend i18n translation keys.
+ * Known backend messages are matched first; otherwise the HTTP status decides.
+ * @module user/utils/errorMapper
+ * @author Nico Paez
+ */
+
+/**
+ * Maps an API error to an i18n key.
  *
- * @param {string} backendMessage - The raw error message from the server.
+ * @param {Error|string} errorOrMessage - An ApiError (preferred) or a raw backend message.
  * @returns {string} The corresponding i18n key path relative to the namespace.
  */
-export const mapBackendErrorToKey = (backendMessage) => {
-    if (!backendMessage) return "backendErrors.unknown";
+export const mapBackendErrorToKey = (errorOrMessage) => {
+    const message =
+        typeof errorOrMessage === "string"
+            ? errorOrMessage
+            : errorOrMessage?.message;
+    const status = errorOrMessage?.status;
 
-    switch (backendMessage.trim()) {
+    switch ((message || "").trim()) {
         // --- Login Errors ---
         case "Invalid credentials, could not log you in.":
         case "Could not log you in, please check your credentials.":
@@ -26,8 +38,15 @@ export const mapBackendErrorToKey = (backendMessage) => {
         case "Registering user failed, please try again later.":
             return "backendErrors.registerFailed";
 
-        // --- Fallback ---
         default:
-            return "backendErrors.unknown";
+            break;
     }
+
+    // --- Fallback by HTTP status ---
+    if (status === 0) return "backendErrors.network";
+    if (status === 429) return "backendErrors.tooManyRequests";
+    if (status === 422) return "backendErrors.invalidInputs";
+    if (status >= 500) return "backendErrors.serverError";
+
+    return "backendErrors.unknown";
 };
