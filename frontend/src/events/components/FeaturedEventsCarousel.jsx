@@ -9,29 +9,34 @@ import PropTypes from "prop-types";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Pagination } from "swiper/modules";
 import { Link } from "react-router-dom";
+import { getSafeImageUrl, applyImageFallback } from "shared/utils/urlHelpers";
 import "swiper/css";
 import "swiper/css/pagination";
 
 /**
- * @typedef {Object} FeaturedEvent
+ * @typedef {object} FeaturedEvent
  * @property {string|number} id - Unique identifier for the event.
- * @property {string|Object} title - The display name of the event.
+ * @property {string|object} title - The display name of the event.
  * @property {string} image - The URL of the promotional cover image.
- * @property {string|Object} category - The event classification (e.g., Music, Tech).
+ * @property {string|object} category - The event classification (e.g., Music, Tech).
  */
 
 /**
  * FeaturedEventsCarousel Component (Presentational).
- * * This component provides a high-impact visual slider for top-tier events.
+ *
+ * This component provides a high-impact visual slider for top-tier events.
  * It strictly handles Swiper.js configuration and UI layout transitions,
  * remaining decoupled from the global state logic.
- * * Features:
+ *
+ * Features:
  * - Responsive image scaling on hover.
  * - Dynamic loop enabling based on item count.
- * - Accessible navigation via ARIA-compliant pagination.
- * * @component
+ * - Image URLs validated (http/https or relative) with a local fallback.
+ * - Link name comes from its visible, already localized text.
+ *
+ * @component
  * @category Components
- * @param {Object} props - Component properties.
+ * @param {object} props - Component properties.
  * @param {FeaturedEvent[]} props.featuredEvents - An array of event objects to be rendered in the carousel.
  * @param {string} props.clickToSeeDetails - Localized action text overlay helper for user interaction cues.
  * @returns {React.JSX.Element} A full-width interactive slider with auto-playing capabilities.
@@ -56,11 +61,11 @@ const FeaturedEventsCarousel = ({ featuredEvents = [], clickToSeeDetails }) => {
             <Link
               to={`/events/${event.id}`}
               className="relative block group h-64 md:h-80 w-full"
-              aria-label={`View details for ${event.title}`}
             >
               <img
-                src={event.image}
-                alt={event.title}
+                src={getSafeImageUrl(event.image)}
+                alt=""
+                onError={applyImageFallback}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 loading="lazy"
               />
@@ -84,6 +89,7 @@ const FeaturedEventsCarousel = ({ featuredEvents = [], clickToSeeDetails }) => {
     </div>
   );
 };
+
 FeaturedEventsCarousel.propTypes = {
   featuredEvents: PropTypes.arrayOf(
     PropTypes.shape({
@@ -95,4 +101,5 @@ FeaturedEventsCarousel.propTypes = {
   ),
   clickToSeeDetails: PropTypes.string.isRequired,
 };
+
 export default FeaturedEventsCarousel;

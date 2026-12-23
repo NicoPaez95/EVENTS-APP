@@ -13,6 +13,7 @@ import PaymentStep from "./PaymentStep";
 import ProcessingStep from "./ProcessingStep";
 import SuccessStep from "./SuccessStep";
 import CloseButton from "shared/components/UI/CloseButton";
+import { getSafeImageUrl, applyImageFallback } from "shared/utils/urlHelpers";
 
 /**
  * CheckoutModal Presentational Component.
@@ -20,15 +21,16 @@ import CloseButton from "shared/components/UI/CloseButton";
  * Provides the visual structural shell, background glass backdrop blur effect,
  * conditional top banner stack for bulk/single events, and switches layout states
  * between ticket selection, credit card forms, and final completion ticketing tokens.
+ * Banner image URLs are validated before rendering; the banner is hidden if none is safe.
  *
  * @component
  * @category Components/Events
- * @param {Object} props - Component properties.
+ * @param {object} props - Component properties.
  * @param {Function} props.onClose - Trigger callback dispatched to dismiss the layout.
- * @param {Object} props.event - Selected event data containing titles, prices, and media arrays.
+ * @param {object} props.event - Selected event data containing titles, prices, and media arrays.
  * @param {number} props.currentStep - Sequential state machine active step indicator (1 to 4).
- * @param {Object} props.checkoutProps - Destructured functional operations and states bundled by the hook.
- * @param {Object} props.i18n - Layered translation map namespaces extracted from localization files.
+ * @param {object} props.checkoutProps - Destructured functional operations and states bundled by the hook.
+ * @param {object} props.i18n - Layered translation map namespaces extracted from localization files.
  * @returns {React.JSX.Element} The rendered modal structural shell layout.
  */
 const CheckoutModal = ({
@@ -43,6 +45,13 @@ const CheckoutModal = ({
     "rotate-0 z-10 scale-105",
     "rotate-6 translate-x-4",
   ];
+
+  // Validated media: empty values are dropped so unsafe URLs are never rendered
+  const heroImage = getSafeImageUrl(event.image, "");
+  const heroImages = Array.isArray(event.images)
+    ? event.images.map((src) => getSafeImageUrl(src, "")).filter(Boolean)
+    : [];
+  const showHero = (heroImage || heroImages.length > 0) && currentStep < 3;
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
@@ -60,21 +69,23 @@ const CheckoutModal = ({
         aria-modal="true"
       >
         {/* --- HERO MEDIA BANNER (Dynamic Stack Selection) --- */}
-        {(event.image || event.images?.length > 0) && currentStep < 3 && (
+        {showHero && (
           <div className="relative w-full h-44 bg-primary overflow-hidden flex items-center justify-center select-none">
-            {event.isBulk && event.images?.length > 0 ? (
+            {event.isBulk && heroImages.length > 0 ? (
               <>
                 <img
-                  src={event.images[0]}
-                  alt="Ambient backdrop blur"
+                  src={heroImages[0]}
+                  alt=""
+                  onError={applyImageFallback}
                   className="absolute inset-0 w-full h-full object-cover blur-xl opacity-40 scale-110 pointer-events-none"
                 />
                 <div className="relative flex items-center justify-center w-full h-full pt-2">
-                  {event.images.slice(0, 3).map((img, index) => (
+                  {heroImages.slice(0, 3).map((img, index) => (
                     <img
-                      key={index}
+                      key={`${img}-${index}`}
                       src={img}
-                      alt={`Batch asset item detail ${index + 1}`}
+                      alt=""
+                      onError={applyImageFallback}
                       className={`w-20 h-28 object-cover rounded-xl shadow-2xl border-2 border-inverse/90 transition-transform duration-300 ${
                         stackRotations[index] || ""
                       }`}
@@ -83,11 +94,14 @@ const CheckoutModal = ({
                 </div>
               </>
             ) : (
-              <img
-                src={event.image}
-                alt={event.title}
-                className="w-full h-full object-cover"
-              />
+              heroImage && (
+                <img
+                  src={heroImage}
+                  alt=""
+                  onError={applyImageFallback}
+                  className="w-full h-full object-cover"
+                />
+              )
             )}
 
             <div className="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-black/10 pointer-events-none" />

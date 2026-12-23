@@ -9,7 +9,7 @@ import React from "react";
 import PropTypes from "prop-types";
 import PrimaryButton from "shared/components/UI/PrimaryButton";
 import { useCurrencyFormatter } from "shared/hooks/useCurrencyFormatter";
-
+import { getSafeImageUrl, applyImageFallback } from "shared/utils/urlHelpers";
 /**
  * @typedef {Object} CartListI18n
  * @property {string} empty - Localized fallback messaging displayed when layout streams are clean.
@@ -81,10 +81,12 @@ const CartList = ({
           >
             <div className="flex items-center gap-4">
               <img
-                src={event.image || "/api/placeholder/100/100"}
+                src={getSafeImageUrl(event.image)}
                 alt={event.title}
+                onError={applyImageFallback}
                 className="w-16 h-16 object-cover rounded-xl bg-slate-50 flex-shrink-0"
               />
+
               <div>
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base">
                   {event.title}

@@ -1,17 +1,19 @@
 /**
  * @file EventThumbnail.jsx
  * @description Atomic UI component that renders a consistent, scalable event preview image.
- * Now supports a "fluid" mode for dynamic grid adaptation without fixed dimensions.
+ * Supports a "fluid" mode for dynamic grid adaptation without fixed dimensions.
+ * Image URLs are validated and a local placeholder replaces missing or broken images.
  * @module shared/components/UI/EventThumbnail
  * @author Nico Paez
  */
 
 import React from "react";
 import PropTypes from "prop-types";
+import { getSafeImageUrl, applyImageFallback } from "shared/utils/urlHelpers";
 
 /**
  * Structural size modifiers configuration map.
- * @type {Object.<string, string>}
+ * @type {Object<string, string>}
  */
 const SIZE_CLASSES = {
   xs: "w-12 h-9",
@@ -22,11 +24,11 @@ const SIZE_CLASSES = {
 };
 
 /**
- * @typedef {Object} EventThumbnailProps
- * @property {string} [src=""] - Remote raw image pathway source string.
- * @property {string} alt - Plain text fallback value required to describe the visual asset to assistive tech.
- * @property {"xs" | "sm" | "md" | "lg" | "fluid"} [size="md"] - Structural scale identifier mapping to pre-configured layout bounding boxes.
- * @property {string} [className=""] - Optional template extension layout helper overrides.
+ * @typedef {object} EventThumbnailProps
+ * @property {string} [src] - Remote or relative image path.
+ * @property {string} alt - Plain text value describing the visual asset to assistive tech.
+ * @property {"xs" | "sm" | "md" | "lg" | "fluid"} [size] - Scale identifier mapping to layout bounding boxes (defaults to "md").
+ * @property {string} [className] - Optional layout helper overrides.
  */
 
 /**
@@ -38,18 +40,23 @@ const SIZE_CLASSES = {
  * @component
  * @category Shared/UI
  * @param {EventThumbnailProps} props - Component property payloads.
- * @returns {React.JSX.Element} The isolated bounding box element holding the rendered visual asset structure.
+ * @returns {React.JSX.Element} The isolated bounding box element holding the rendered visual asset.
  */
-const EventThumbnail = ({ src, alt, size, className }) => {
+const EventThumbnail = ({ src = "", alt, size = "md", className = "" }) => {
   const sizeClass = SIZE_CLASSES[size] || SIZE_CLASSES.md;
+  const safeSrc = getSafeImageUrl(src);
 
   return (
     <div
       className={`relative ${sizeClass} rounded-lg overflow-hidden bg-secondary-light flex-shrink-0 border border-secondary-border/50 ${className}`}
     >
+      {/* key: remounts the <img> when the source changes so the one-time fallback flag resets */}
       <img
-        src={src || "https://via.placeholder.com/150"}
+        key={safeSrc}
+        src={safeSrc}
         alt={alt}
+        loading="lazy"
+        onError={applyImageFallback}
         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
       />
     </div>
@@ -61,12 +68,6 @@ EventThumbnail.propTypes = {
   alt: PropTypes.string.isRequired,
   size: PropTypes.oneOf(["xs", "sm", "md", "lg", "fluid"]),
   className: PropTypes.string,
-};
-
-EventThumbnail.defaultProps = {
-  src: "",
-  size: "md",
-  className: "",
 };
 
 export default EventThumbnail;
