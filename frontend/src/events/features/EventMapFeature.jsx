@@ -45,12 +45,14 @@ const EventMapFeature = ({ venue }) => {
   const { t } = useTranslation("events");
 
   // Security verification: Early defensive exit to protect the canvas engine
-  if (!venue || !venue.lat || !venue.lng) return null;
+  if (!venue || !Number.isFinite(venue.lat) || !Number.isFinite(venue.lng)) {
+    return null;
+  }
 
   /**
    * Generates a structural, fully-qualified absolute external tracking URL pointing to global navigation hubs.
    */
-  const googleMapsUrl = getExternalMapUrl(venue.lat, venue.lng, venue.name);
+  const googleMapsUrl = getExternalMapUrl(venue.lat, venue.lng);
 
   return (
     <section className="bg-surface p-6 rounded-3xl border border-secondary-border shadow-sm">
@@ -65,14 +67,16 @@ const EventMapFeature = ({ venue }) => {
         </div>
 
         {/* The "Bridge" to External Map Engine Navigation */}
-        <a
-          href={googleMapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="bg-accent-muted text-accent px-4 py-2 rounded-xl text-xs font-bold hover:bg-accent-hover hover:text-inverse transition-all shadow-sm"
-        >
-          {t("eventMapFeature.getDirections")}
-        </a>
+        {googleMapsUrl && (
+          <a
+            href={googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-accent-muted text-accent px-4 py-2 rounded-xl text-xs font-bold hover:bg-accent-hover hover:text-inverse transition-all shadow-sm"
+          >
+            {t("eventMapFeature.getDirections")}
+          </a>
+        )}
       </header>
 
       {/* Real Map Canvas Viewport Container */}
@@ -101,10 +105,6 @@ EventMapFeature.propTypes = {
     lat: PropTypes.number.isRequired,
     lng: PropTypes.number.isRequired,
   }),
-};
-
-EventMapFeature.defaultProps = {
-  venue: null,
 };
 
 export default EventMapFeature;
