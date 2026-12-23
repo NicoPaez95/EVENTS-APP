@@ -6,43 +6,50 @@
  * @author Nico Paez
  */
 
-const API_BASE_URL = import.meta.env?.VITE_API_URL || process.env.REACT_APP_API_URL;
+import { request, ApiError } from "shared/services/httpClient";
+import { isSafeUrl } from "shared/utils/urlHelpers";
+
+/**
+ * Sanitization & Normalization Layer:
+ * maps database fields into strict frontend domain attributes.
+ * - `price` is always a clean number.
+ * - Image URLs with unsafe schemes are replaced by an empty value so UI fallbacks apply.
+ *
+ * @param {object} event - Raw event returned by the API.
+ * @returns {object} Normalized event.
+ */
+const normalizeEvent = (event) => ({
+  ...event,
+  price: Number(event.price) || 0,
+  image: isSafeUrl(event.image) ? event.image : "",
+  ...(Array.isArray(event.images)
+    ? { images: event.images.filter(isSafeUrl) }
+    : {}),
+});
 
 /**
  * Retrieves the complete collection of events from the remote server.
+ *
  * @async
  * @function fetchEventsService
- * @throws {Error} If the server responds with a non-2xx status code or if a network error occurs.
- * @returns {Promise<Object[]>} A promise that resolves to an array of raw/sanitized event objects.
+ * @param {object} [options] - Request options.
+ * @param {AbortSignal} [options.signal] - Signal used to cancel the request.
+ * @throws {ApiError} If the server fails, is unreachable or returns an unexpected payload.
+ * @returns {Promise<object[]>} A promise that resolves to an array of normalized event objects.
  */
-const fetchEventsService = async () => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/events`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+const fetchEventsService = async ({ signal } = {}) => {
+  const data = await request("/events", { signal });
+
+  if (!Array.isArray(data.events)) {
+    throw new ApiError("The server returned an unexpected response.", {
+      status: 200,
+      code: "invalid-response",
     });
-
-    const responseData = await response.json();
-
-    if (!response.ok) {
-      throw new Error(responseData.message || 'Failed to fetch events from the server.');
-    }
-
-    /**
-     * Sanitization & Normalization Layer:
-     * Maps database fields into strict frontend domain attributes.
-     * Guarantees that 'price' is consistently treated as a clean operational float/number.
-     */
-    return responseData.events.map((event) => ({
-      ...event,
-      price: event.price ? Number(event.price) : 0,
-    }));
-  } catch (error) {
-    console.error('[EventService] fetchEventsService Error:', error.message);
-    throw error;
   }
+
+  return data.events
+    .filter((event) => event && typeof event === "object")
+    .map(normalizeEvent);
 };
 
 export default fetchEventsService;
