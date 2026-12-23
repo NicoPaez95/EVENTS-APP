@@ -5,15 +5,16 @@
  * @module context/AuthContext
  * @author Nico Paez
  */
-
 import {
   createContext,
   useState,
   useContext,
   useMemo,
   useCallback,
+  useEffect,
 } from "react";
 import { loginUser, registerUser } from "../services/authService";
+import { setUnauthorizedHandler } from "shared/services/httpClient";
 
 /**
  * @typedef {Object} UserData
@@ -111,6 +112,11 @@ export const AuthProvider = ({ children }) => {
       console.error("[AuthContext] Logout Error:", error);
     }
   }, []);
+  // Expire the session automatically when the API rejects the token (HTTP 401)
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
 
   const value = useMemo(
     () => ({

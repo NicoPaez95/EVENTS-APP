@@ -103,25 +103,27 @@ export const UserProvider = ({ children }) => {
 
     if (!userId || !token) return undefined;
 
-    let isActive = true;
+    const controller = new AbortController();
 
     const synchronizeData = async () => {
       try {
-        const ids = await fetchSavedEventsIds(userId, token);
-        if (!isActive) return;
+        const ids = await fetchSavedEventsIds(userId, token, {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
         const normalizedIds = ids.map((id) => id.toString());
         setSavedIds(normalizedIds);
         persistSavedIds(normalizedIds);
       } catch (err) {
-        if (isActive) console.error("[UserContext] Sync Error:", err.message);
+        if (err.name !== "AbortError") {
+          console.error("[UserContext] Sync Error:", err.message);
+        }
       }
     };
 
     synchronizeData();
 
-    return () => {
-      isActive = false;
-    };
+    return () => controller.abort();
   }, [isAuthenticated, userId, token]);
 
   const handleToggleEvent = useCallback(

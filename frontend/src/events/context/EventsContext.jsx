@@ -91,29 +91,29 @@ export const EventsProvider = ({ children }) => {
    * Pulls data from the server once and ignores the result if the provider unmounted meanwhile.
    */
   useEffect(() => {
-    let isActive = true;
+    const controller = new AbortController();
 
     const loadInitialData = async () => {
       setLoading(true);
       setError(null);
       try {
-        const eventsData = await fetchEventsService();
-        if (!isActive) return;
+        const eventsData = await fetchEventsService({
+          signal: controller.signal,
+        });
         setAllEvents(eventsData);
         setFilteredEvents(eventsData);
       } catch (err) {
-        if (!isActive) return;
+        // A cancelled request (unmount or StrictMode re-run) is not an error
+        if (err.name === "AbortError") return;
         setError(err.message || "Failed to sync events from the server.");
       } finally {
-        if (isActive) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     loadInitialData();
 
-    return () => {
-      isActive = false;
-    };
+    return () => controller.abort();
   }, []);
 
   /**
