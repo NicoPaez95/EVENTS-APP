@@ -14,7 +14,7 @@ import { formatCurrency } from "../utils/paymentFormatter";
  * Single source of truth for the currency used across the app.
  * @constant {string}
  */
-const APP_CURRENCY = "USD";
+const APP_CURRENCY = "ARS";
 
 /**
  * Maps the active i18n language to a BCP 47 locale for number formatting.
