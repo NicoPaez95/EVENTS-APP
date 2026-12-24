@@ -1,10 +1,31 @@
 import express from 'express';
 import { body, param } from 'express-validator';
+import { rateLimit } from 'express-rate-limit';
 import * as usersController from '../controllers/users-controller.js';
 import checkAuth from '../middleware/check-auth.js';
 import validateRequest from '../middleware/validate-request.js';
+import HttpError from '../models/http-error.js';
 
 const router = express.Router();
+
+const createAuthRouteLimiter = (max, message) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req, res, next) => next(new HttpError(message, 429)),
+  });
+
+const registerLimiter = createAuthRouteLimiter(
+  60,
+  'Too many registration attempts, please try again later.'
+);
+
+const loginLimiter = createAuthRouteLimiter(
+  15,
+  'Too many authentication attempts, please try again later.'
+);
 
 /**
  * Public Authentication Routes
@@ -13,6 +34,7 @@ const router = express.Router();
  */
 router.post(
     '/register',
+    registerLimiter,
     [
         body('name').isString().bail().trim().notEmpty(),
         body('email').isString().bail().trim().isEmail(),
@@ -24,6 +46,7 @@ router.post(
 
 router.post(
     '/login',
+    loginLimiter,
     [
         body('email').isString().bail().trim().isEmail(),
         body('password').isString().bail().notEmpty().isLength({ max: 72 }),

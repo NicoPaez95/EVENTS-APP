@@ -99,11 +99,6 @@ const apiLimiter = createLimiter(
   'Too many requests from this IP, please try again later.'
 );
 
-const authLimiter = createLimiter(
-  15 * 60 * 1000,
-  20,
-  'Too many authentication attempts, please try again later.'
-);
 
 const weatherLimiter = createLimiter(
   5 * 60 * 1000,
@@ -123,7 +118,7 @@ app.use('/api/events', eventsRoutes);
  * Domain-Specific Routes: Users.
  * Mounting the users module at the /api/users prefix with stricter rate limiting.
  */
-app.use('/api/users', authLimiter, userRoutes);
+app.use('/api/users', userRoutes);
 
 /**
  * Domain-Specific Routes: Weather Proxy.
