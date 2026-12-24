@@ -2,7 +2,7 @@
  * @file seed-events.js
  * @description Database seeding script.
  * Populates the MongoDB collection with initial event data while blocking
- * destructive wipes in production and validating creator references.
+ * destructive wipes in production, validating creator references, and avoiding duplicates.
  * @module seed
  * @author Nico Paez
  */
@@ -15,15 +15,11 @@ import dotenv from 'dotenv';
 // Initialize environment variables from configuration setup
 dotenv.config();
 
-const DEFAULT_SEED_CREATOR_ID = '65f1a2b3c4d5e6f7a8b9c0d1';
+const DEFAULT_SEED_CREATOR_ID = '6a6ca294baa2efaf21f78085';
 
 /**
  * Initial dataset for the Events Application.
  * Every object adheres strictly to the target MongoDB Mongoose Schema rules.
- *
- * Architectural Strategy:
- * - Resource Efficiency: Images pull optimized assets directly from Unsplash using responsive size queries (?w=800).
- * - Entity Consistency: The property 'image' aligns with database field schemas to avoid clientside transformations.
  *
  * @type {Object[]}
  */
@@ -121,13 +117,11 @@ const events = [
  *
  * @async
  * @function resolveCreatorId
- * @param {string|import('mongoose').Types.ObjectId} creatorId - Candidate creator identifier.
+ * @param {string|import('mongoose').Types.ObjectId} candidate - Candidate creator identifier.
  * @returns {Promise<import('mongoose').Types.ObjectId>} Verified ObjectId for an existing user.
  * @throws {Error} When the identifier is invalid or the user does not exist.
  */
-const resolveCreatorId = async (creatorId) => {
-  const candidate = process.env.SEED_CREATOR_ID || creatorId;
-
+const resolveCreatorId = async (candidate) => {
   if (!candidate || !mongoose.Types.ObjectId.isValid(candidate)) {
     throw new Error(`Invalid seed creator ObjectId: ${String(candidate)}`);
   }
@@ -141,13 +135,13 @@ const resolveCreatorId = async (creatorId) => {
 };
 
 /**
- * Main transactional task execution script to safely seed the targeted cluster.
+ * Main task execution script to safely seed the targeted cluster.
  * Connects via URI string, blocks destructive wipes in production, validates
- * creator references, and inserts sanitized sample data.
+ * creator references, and upserts sanitized sample data to prevent duplicates.
  *
  * @async
  * @function seedDB
- * @returns {Promise<void>} Resolves when the document injection finishes or logs errors.
+ * @returns {Promise<void>}
  */
 const seedDB = async () => {
   const isProduction = process.env.NODE_ENV === 'production';
@@ -165,32 +159,43 @@ const seedDB = async () => {
 
   try {
     await mongoose.connect(process.env.MONGODB_URI);
-    console.log('🛠️  Database connected for seeding...');
+    console.log('🛠️ Database connected for seeding...');
 
     if (allowReset) {
       await Event.deleteMany({});
-      console.log('🗑️  Old events cleared.');
+      console.log('🗑️ Old events cleared.');
     } else {
-      console.log('ℹ️  Skipping deleteMany (pass --reset in non-production to wipe first).');
+      console.log('ℹ️ Skipping deleteMany (pass --reset in non-production to wipe first).');
     }
 
     const creatorCache = new Map();
-    const sanitizedEvents = [];
+    const operations = [];
 
     for (const item of events) {
-      const key = String(process.env.SEED_CREATOR_ID || item.creator);
-      if (!creatorCache.has(key)) {
-        creatorCache.set(key, await resolveCreatorId(key));
+      const candidateKey = String(process.env.SEED_CREATOR_ID || item.creator);
+
+      if (!creatorCache.has(candidateKey)) {
+        creatorCache.set(candidateKey, await resolveCreatorId(candidateKey));
       }
 
-      sanitizedEvents.push({
+      const sanitizedEvent = {
         ...item,
-        creator: creatorCache.get(key)
+        creator: creatorCache.get(candidateKey)
+      };
+
+      operations.push({
+        updateOne: {
+          filter: { 'title.en': item.title.en },
+          update: { $setOnInsert: sanitizedEvent },
+          upsert: true
+        }
       });
     }
 
-    await Event.insertMany(sanitizedEvents, { ordered: false });
-    console.log('✅ Database seeded successfully with localized dynamic pricing!');
+    const result = await Event.bulkWrite(operations, { ordered: false });
+    console.log(
+      `✅ Database seeded successfully! Inserted: ${result.upsertedCount}, Already existed: ${events.length - result.upsertedCount}`
+    );
 
     await mongoose.disconnect();
     process.exit(0);

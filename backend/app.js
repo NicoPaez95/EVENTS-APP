@@ -11,13 +11,14 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import HttpError from './models/http-error.js';
 import eventsRoutes from './routes/events-routes.js';
 import userRoutes from './routes/users-routes.js';
 import weatherRoutes from './routes/weather-routes.js';
 import { connectDB } from './config/db.js';
 import { getJwtSecret } from './config/env.js';
+import { startDemoDateRefresh } from './config/demo-dates.js';
 
 /**
  * Fail-fast security check.
@@ -28,6 +29,8 @@ getJwtSecret();
 
 // Establish asynchronous connection to the database
 connectDB();
+// Keeps the fictitious demo events upcoming (opt-in via REFRESH_DEMO_DATES=true)
+startDemoDateRefresh();
 
 /**
  * Express application instance.
@@ -35,8 +38,15 @@ connectDB();
  */
 const app = express();
 
-// Trust first reverse proxy (Nginx) so req.ip and rate limits reflect real clients
-app.set('trust proxy', 1);
+/**
+ * Reverse proxy awareness.
+ * TRUST_PROXY = number of proxies in front of the app (1 for nginx, 2 for Cloudflare + nginx).
+ * Left unset in development: trusting the header without a proxy would let clients spoof their IP.
+ */
+const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY, 10);
+if (Number.isInteger(trustProxyHops) && trustProxyHops > 0) {
+  app.set('trust proxy', trustProxyHops);
+}
 
 /**
  * Middleware: Security Headers.
