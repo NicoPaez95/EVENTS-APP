@@ -35,8 +35,8 @@ import EventThumbnail from "shared/components/UI/EventThumbnail";
 /**
  * @typedef {Object} SavedEventsCalendarProps
  * @property {Date} currentDate - The currently active/focused JavaScript Date pointer.
- * @property {Object.<string, CalendarEvent[]>} [eventsMap={}] - Mapping dictionary with key strings matching ISO strings containing lists of event entities.
- * @property {string} [selectedDate=null] - The ISO string pointer representing the currently active user date choice.
+ * @property {Object.<string, CalendarEvent[]>} [eventsMap={}] - Mapping dictionary with "YYYY-MM-DD" keys containing arrays of event entities.
+ * @property {string} [selectedDate=null] - The "YYYY-MM-DD" string representing the currently active user date choice.
  * @property {function(string): void} onDateClick - Event handler triggered when selecting an active day button cell.
  * @property {function(): void} onNextMonth - Notification handler shifting pagination forward one month cycle.
  * @property {function(): void} onPrevMonth - Notification handler shifting pagination backward one month cycle.
@@ -117,6 +117,8 @@ const MONTHS_SHORT = [
 ];
 
 const WEEKDAYS_INITIALS = ["S", "M", "T", "W", "T", "F", "S"];
+
+const padTwo = (value) => String(value).padStart(2, "0");
 
 /**
  * SavedEventsCalendar Component (Presentational).
@@ -228,10 +230,9 @@ const SavedEventsCalendar = ({
         ))}
 
         {days.map((day) => {
-          const utcDate = new Date(
-            Date.UTC(currentDate.getFullYear(), currentDate.getMonth(), day)
-          );
-          const dateKey = utcDate.toISOString();
+          const dateKey = `${currentDate.getFullYear()}-${padTwo(
+            currentDate.getMonth() + 1
+          )}-${padTwo(day)}`;
 
           const dayEvents = eventsMap[dateKey] || [];
           const hasEvents = dayEvents.length > 0;
@@ -283,7 +284,7 @@ const SavedEventsCalendar = ({
                   <div className={`grid gap-2 ${gridLayout}`}>
                     {dayEvents.map((event) => (
                       <div
-                        key={event.id}
+                        key={event.id ?? event._id}
                         className="flex flex-col items-center justify-start"
                       >
                         <EventThumbnail
@@ -319,8 +320,8 @@ SavedEventsCalendar.propTypes = {
   eventsMap: PropTypes.objectOf(
     PropTypes.arrayOf(
       PropTypes.shape({
-        id: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
-          .isRequired,
+        id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+        _id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
         title: PropTypes.string.isRequired,
         image: PropTypes.string.isRequired,
       })
